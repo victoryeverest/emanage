@@ -1,0 +1,120 @@
+{% extends 'Resturant/base.html' %}
+{% block main_content %}
+<div class="container">
+    <h2>Staff Management</h2>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for staff, form in staff_forms %}
+            <tr>
+                <td>{{ staff.username }}</td>
+                <td>{{ staff.email }}</td>
+                <td>{{ staff.role }}</td>
+                <td>
+                    <button class="btn btn-warning btn-sm" onclick="openEditStaffModal({{ staff.id }})">Edit</button>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4">No staff found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Edit Staff Modal -->
+<div id="editStaffModal" class="modal hidden">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeEditStaffModal()">×</span>
+        <h3>Edit Staff</h3>
+        <form id="editStaffForm" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" id="staffId">
+            <div id="formContainer"></div>
+            <br>
+            <button type="submit" class="btn btn-success">Save Changes</button>
+        </form>
+    </div>
+</div>
+
+<style>
+    .hidden {
+        display: none !important;
+    }
+    .modal {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+    }
+    .modal-content {
+        background: #fff;
+        margin: 10% auto;
+        padding: 20px;
+        width: 50%;
+        border-radius: 5px;
+    }
+    .close-btn {
+        float: right;
+        cursor: pointer;
+        font-size: 24px;
+    }
+</style>
+
+<script>
+    function openEditStaffModal(staffId) {
+        const formContainer = document.getElementById("formContainer");
+        fetch(`/restaurant/get-staff-form/${staffId}/`, {
+            method: "GET",
+        })
+            .then((response) => response.text())
+            .then((data) => {
+                formContainer.innerHTML = data;
+                document.getElementById("staffId").value = staffId;
+                document.getElementById("editStaffModal").classList.remove("hidden");
+            })
+            .catch((error) => console.error("Error fetching staff form:", error));
+    }
+
+    function closeEditStaffModal() {
+        document.getElementById("editStaffModal").classList.add("hidden");
+    }
+
+    document.getElementById("editStaffForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+
+        const id = document.getElementById("staffId").value;
+        const formData = new FormData(document.querySelector("#editStaffForm"));
+
+        fetch(`/restaurant/edit-staff/${id}/`, {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}",
+            },
+            body: formData,
+        })
+            .then((response) => response.json())
+            .then((data) => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert(data.message || "Failed to update staff.");
+                }
+            })
+            .catch((error) => console.error("Error updating staff:", error));
+    });
+</script>
+{% endblock %}

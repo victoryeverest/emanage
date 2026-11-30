@@ -1,0 +1,46 @@
+{% extends 'resturant/base.html' %}
+{% load crispy_forms_tags %}
+
+{% block main_content %}
+<div class="container">
+    
+<div style="max-width: 600px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px; background-color: #f9f9f9;">
+    <h2 style="color: #2c3e50; text-align: center;">Record New Purchase</h2>
+    <form method="POST">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <button type="submit" style="background-color: #27ae60; color: white; padding: 10px 20px; border: none; border-radius: 5px; font-size: 16px; cursor: pointer;">
+            Submit Purchase
+        </button>
+    </form>
+</div>
+
+<div style="margin-top: 30px;">
+    <h3 style="color: #2c3e50;">Purchase History</h3>
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr style="background-color: #ecf0f1; border-bottom: 2px solid #27ae60;">
+                <th style="padding: 10px; text-align: left;">Stock</th>
+                <th style="padding: 10px; text-align: left;">Quantity</th>
+                <th style="padding: 10px; text-align: left;">Unit Price</th>
+                <th style="padding: 10px; text-align: left;">Total Price</th>
+                <th style="padding: 10px; text-align: left;">Supplier</th>
+                <th style="padding: 10px; text-align: left;">Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for purchase in purchases %}
+            <tr style="border-bottom: 1px solid #ddd;">
+                <td style="padding: 10px;">{{ purchase.stock.name }}</td>
+                <td style="padding: 10px;">{{ purchase.quantity }}</td>
+                <td style="padding: 10px;">₦{{ purchase.unit_price }}</td>
+                <td style="padding: 10px;">₦{{ purchase.total_price }}</td>
+                <td style="padding: 10px;">{{ purchase.supplier_name }}</td>
+                <td style="padding: 10px;">{{ purchase.purchase_date }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "resturant/base.html" %}
+
+{% load static %}
+{% block main_content %}
+
+<form method="post" style=" margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px; background-color: #f9f9f9;">
+<h1 style="text-align: center; color: #2c3e50;"> Sale #{{ sale.id }}</h1>
+
+    <h2 style="color: #e43d30; border-bottom: 2px solid #e43d30; padding-bottom: 5px;">Sale Details</h2>
+    <div style="margin-bottom: 20px;">
+        <br>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+            <tbody>
+                <tr>
+                   <th style="padding: 5px;">Day:</th>
+                   <td style="padding: 5px;">{{sale.day}}</td> 
+                </tr>
+                <tr>
+                    <th style="padding: 5px;">Cashier:</th>
+                    <td style="padding: 5px;">{{sale.cashier}}</td> 
+                 </tr>
+                 <tr>
+                    <th style="padding: 5px;">Waiter:</th>
+                    <td style="padding: 5px;">{{sale.waiter}}</td> 
+                 </tr>
+                 <tr>
+                    <th style="padding: 5px;">Type:</th>
+                    <td style="padding: 5px;">{{sale.type}}</td> 
+                 </tr>
+                 <tr>
+                    <th style="padding: 5px;">Discount:</th>
+                    <td style="padding: 5px;">{{sale.discount}}</td> 
+                 </tr>
+                 <tr>
+                    <th style="padding: 5px;">is_complimentary:</th>
+                    <td style="padding: 5px;">{{sale.is_complimentary}}</td> 
+                 </tr>
+                 <tr>
+                    <th style="padding: 5px;">Total:</th>
+                    <td style="padding: 5px;">{{sale.total}}</td> 
+                 </tr>
+                 
+            </tbody>
+        </table>
+    </div>
+
+    <h2 style="color: #e43d30; border-bottom: 2px solid #e43d30; padding-bottom: 5px;">Sale Items</h2>
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+        <thead>
+            <tr style="background-color: #ecf0f1; border-bottom: 2px solid #e43d30;">
+                <th style="padding: 10px; text-align: left;">Product</th>
+                <th style="padding: 10px; text-align: left;">Quantity</th>
+                <th style="padding: 10px; text-align: left;">Price</th>
+                <th style="padding: 10px; text-align: left;">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for form in sale.resturant_items.all %}
+            <tr style="border-bottom: 1px solid #ddd;">
+                <td style="padding: 10px;">{{ form.product }}</td>
+                <td style="padding: 10px;">{{ form.quantity }}</td>
+                <td style="padding: 10px;">{{ form.price }}</td>
+                <td style="padding: 10px;">{{ form.total }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div style="text-align: center;">
+        <button type="submit" style="background-color: #e43d30; color: white; border: none; padding: 10px 20px; border-radius: 5px; font-size: 16px; cursor: pointer;">
+            Save Changes
+        </button>
+    </div>
+</form>
+
+    {% endblock main_content %}

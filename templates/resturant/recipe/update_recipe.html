@@ -1,0 +1,64 @@
+{% extends "resturant/base.html" %}
+
+{% load static %}
+{% load crispy_forms_tags %}
+{% block main_content %}
+<style>
+    textarea {
+        width: 500px;
+        height: 100px;
+        padding: 10px;
+        border: 1px solid #ced4da;
+        border-radius: 5px;
+        font-size: 1rem;
+    }   
+</style>
+<form method="POST" style=" margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px; background-color: #f9f9f9;">
+<h1 style="text-align: center; color: #2c3e50;"> {{ recipe }}</h1>
+{% csrf_token %}
+<hr>
+    <div style="margin-bottom: 20px;max-width: 500px;">
+        {{ recipe_form |crispy }}
+    </div>
+
+    <h2 style="color: #e43d30; border-bottom: 2px solid #e43d30; padding-bottom: 5px;">Ingredient</h2>
+    {{ formset.management_form }}
+    <ul class="errorlist">
+        {% for error in formset.non_form_errors %}
+            <li>{{ error }}</li>
+        {% endfor %}
+    </ul>
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+        <thead>
+            <tr style="background-color: #ecf0f1; border-bottom: 2px solid #e43d30;">
+                <th style="padding: 10px; text-align: left;">S/N</th>
+                <th style="padding: 10px; text-align: left;">Ingredient</th>
+                <th style="padding: 10px; text-align: left;">Quantity</th>
+                <th style="padding: 10px; text-align: left;">Unit</th>
+                <th style="padding: 10px; text-align: left;">Delete</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for form in formset %}
+            <tr style="border-bottom: 1px solid #ddd;">
+                <td style="padding: 10px;">{{ forloop.counter }}</td>
+                <td style="padding: 10px;">{{ form.ingredient }}</td>
+                <td style="padding: 10px;">{{ form.quantity }}</td>
+                <td style="padding: 10px;">{{ form.unit }}</td>
+                <td style="padding: 10px;">{{ form.DELETE }}</td>
+                {{form.id}}
+            </tr>
+            {% endfor %}
+            
+        </tbody>
+    </table>
+
+    <div style="text-align: center;">
+        <button type="submit" style="background-color: #e43d30; color: white; border: none; padding: 10px 20px; border-radius: 5px; font-size: 16px; cursor: pointer;">
+            Save Changes
+        </button>
+    </div>
+</form>
+
+
+    {% endblock main_content %}

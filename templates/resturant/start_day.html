@@ -1,0 +1,56 @@
+{% extends "resturant/base.html" %}
+{% load crispy_forms_tags %}
+
+{% block main_content %}
+<style>
+    .btn btn-primary{
+        background-color: white;
+        border: 1px solid rgb(123, 5, 5) !important;
+        color: black;
+        padding: 10px 20px;
+        border-radius: 2px;
+        text-decoration: none;
+        display: inline-block;
+        cursor: pointer;
+        font-size: 16px;
+        margin-right: 10px;
+        transition: backround-color 0.3s ease;
+    }
+
+    .btn-primary:hover{
+        background-color: blue !important;
+        color: white;
+    }
+
+    button.btn btn-primary{
+        border-color: rgb(123, 5, 5);
+    }
+
+    .hey, h2{
+        position: relative;
+        top: 10px;
+        left: 8px;
+        color: black;
+    }
+    #id_waiters{
+        display: flex !important;
+    }
+
+</style>
+<div class="hey">
+    <h2 style="margin-bottom: 1.5rem;">Start Day</h2>
+    <form method="post" style="">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div>
+            {{ form.start_amount}}
+        </div>
+        <div>
+            {{ form.waiters }}
+        </div>
+        <button type="submit" class="btn btn-primary">Start Day</button>
+    </form>
+    
+</div>
+
+{% endblock %}

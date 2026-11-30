@@ -1,0 +1,135 @@
+{% extends "resturant/base.html" %}
+{% load crispy_forms_tags %}
+
+{% block main_content %}
+
+<style>
+    .container {
+        margin-top: 50px;
+    }
+
+    .card {
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .card-header {
+        background-color: #007bff;
+        color: #fff;
+        padding: 20px;
+        text-align: center;
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+
+    .card-body {
+        padding: 30px;
+        background-color: #fff;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        font-weight: bold;
+        margin-bottom: 5px;
+        display: block;
+    }
+
+    .form-control, .form-control-file, .textarea {
+        border: 1px solid #ced4da;
+        border-radius: 5px;
+        padding: 10px;
+        font-size: 1rem;
+        width: 100%;
+    }
+
+    .btn-success {
+        background-color: #28a745;
+        border-color: #28a745;
+        padding: 10px 20px;
+        font-size: 1rem;
+        border-radius: 5px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-success:hover {
+        background-color: #218838;
+        border-color: #1e7e34;
+    }
+
+    .asteriskField {
+        color: red;
+    }
+
+    .d-flex {
+        margin-top: 20px;
+    }
+</style>
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">Measurement for {{ stock.name }}</h3>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <table style="width: 100%; border-collapse: collapse; margin: 20px 0; font-family: Arial, sans-serif;">
+                            <thead>
+                                <tr style="background-color: #f4f4f4; text-align: left; border-bottom: 2px solid #ddd;">
+                                    <th style="padding: 10px; font-size: 16px;">Description</th>
+                                    <th style="padding: 10px; font-size: 16px;">Quantity</th>
+                                    <th style="padding: 10px; font-size: 16px;">Unit</th>
+                                    <th style="padding: 10px; font-size: 16px;">Action</th>
+
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for convertions in convertions %}
+                                    <tr style="border-bottom: 1px solid #ddd;">
+                                        <td style="padding: 10px; font-size: 14px;">
+                                            <h6 style="margin: 0; font-size: 16px;">A {{ stock.unit }} of {{ stock.name }} =</h6>
+                                        </td>
+                                        <td style="padding: 10px; font-size: 14px;">
+                                            {{ convertions.quantity }}
+                                        </td>
+                                        <td style="padding: 10px; font-size: 14px;">
+                                            {{ convertions.unit2 }}
+                                        </td>
+                                        <td style="padding: 10px; font-size: 14px;">
+                                            <a href="{% url 'resturant_update_ingredient_unit_convertion' convertions.id %}" class="btn btn-warning">Edit</a>
+                                            <a href="{% url 'resturant_delete_ingredient_unit_convertion' convertions.id %}" class="btn btn-danger">Delete</a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                <tr style="border-bottom: 1px solid #ddd;">
+                                    <td style="padding: 10px; font-size: 14px;">
+                                        <h6 style="margin: 0; font-size: 16px;">A {{ stock.unit }} of {{ stock.name }} =</h6>
+                                    </td>
+                                    <td style="padding: 10px; font-size: 14px;">
+                                        {{ form.quantity }}
+                                    </td>
+                                    <td style="padding: 10px; font-size: 14px;">
+                                        <select name="unit2" required="" id="id_unit2">
+                                            <option value="" selected="">---------</option>
+                                            {% for unit in units %}{% if unit.id != stock.unit.id %}<option value="{{ unit.id }}">{{ unit.name }}</option>{% endif %}{% endfor %}
+                                          </select>
+                                    </td>
+                                    <td>
+                                        <button type="submit" class="btn btn-success m-3">Add Unit</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>                        
+                        <a href="{% url 'resturant_update_stock' stock.id %}" class="btn btn-warning">Update stock</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

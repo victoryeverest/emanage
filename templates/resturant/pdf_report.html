@@ -1,0 +1,106 @@
+{% load humanize %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+         @font-face {
+        font-family: 'DejaVu Sans';
+        src: url('/path-to-fonts/DejaVuSans.ttf') format('truetype');
+    }
+         body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+    }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        table, th, td {
+            border: 1px solid black;
+        }
+        th, td {
+            padding: 8px;
+            text-align: center;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+    <h1>Green Velvet Sales Report</h1>
+
+    <h2>Summary</h2>
+    <p><strong>Total Sales:</strong>NGN{{ food_drink_totals.total_sales|intcomma }}</p>
+    <p><strong>Total Cash:</strong>NGN{{ payment_totals.cash_total|intcomma }}</p>
+    <p><strong>Total Transfer:</strong>NGN{{ payment_totals.transfer_total|intcomma }}</p>
+    <p><strong>Total Card:</strong>NGN{{ payment_totals.card_total|intcomma }}</p>
+    <p><strong>Total Food:</strong>NGN{{ food_drink_totals.food_total|intcomma }}</p>
+    <p><strong>Total Drink:</strong>NGN{{ food_drink_totals.drink_total|intcomma }}</p>
+
+    <h2>Food and Drink Sales</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Food Sales (NGN)</th>
+                <th>Drink Sales<br> NGN()</th>
+                <th>Total Sales<br> (NGN)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in food_drink_sales %}
+            <tr>
+                <td>NGN{{ row.sales_day|date:"Y-m-d" }}</td>
+                <td>NGN{{ row.food_total|intcomma }}</td>
+                <td>NGN{{ row.drink_total|intcomma }}</td>
+                <td>NGN{{ row.food_total|add:row.drink_total|intcomma }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td><strong>Total</strong></td>
+                <td>NGN{{ food_drink_totals.food_total|default:"0"|intcomma }}</td>
+                <td>NGN{{ food_drink_totals.drink_total|default:"0"|intcomma }}</td>
+                <td>NGN{{ food_drink_totals.total_sales|default:"0"|intcomma }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <h2>Payment Breakdown</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Card Payments (NGN)</th>
+                <th>Transfer Payments (NGN)</th>
+                <th>Cash Payments (NGN)</th>
+                <th>Total Payments (NGN)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in payment_breakdown %}
+            <tr>
+                <td>{{ row.payment_day|date:"Y-m-d" }}</td>
+                <td>{{ row.card_total|default:"0"|intcomma }}</td>
+                <td>{{ row.transfer_total|default:"0"|intcomma }}</td>
+                <td>{{ row.cash_total|default:"0"|intcomma }}</td>
+                <td>{{ row.total_payments|default:"0"|intcomma }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td><strong>Total</strong></td>
+                <td>NGN{{ payment_totals.card_total|default:"0"|intcomma }}</td>
+                <td>NGN{{ payment_totals.transfer_total|default:"0"|intcomma }}</td>
+                <td>NGN{{ payment_totals.cash_total|default:"0"|intcomma }}</td>
+                <td>NGN{{ payment_totals.total_payments|default:"0"|intcomma }}</td>
+            </tr>
+        </tfoot>
+    </table>
+</body>
+</html>

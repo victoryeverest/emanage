@@ -1,0 +1,264 @@
+
+{% extends "resturant/base.html" %}
+
+{% block main_content %}
+
+{% load humanize %}
+
+
+<div class="container my-4">
+    <h1 class="text-center">Sales Report</h1>
+    <hr>
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <!-- Total Sales -->
+        <div class="col-md-4">
+            <div class="card bg-success text-white shadow-sm">
+                <div class="card-body">
+                    <h5>Total Sales</h5>
+                    <p class="fs-4">₦{{ total_sales|floatformat:2|intcomma }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Total Cash -->
+        <div class="col-md-4">
+            <div class="card bg-info text-white shadow-sm">
+                <div class="card-body">
+                    <h5>Total Cash</h5>
+                    <p class="fs-4">₦{{ total_cash|floatformat:2|intcomma }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Total Transfer -->
+        <div class="col-md-4">
+            <div class="card bg-warning text-white shadow-sm">
+                <div class="card-body">
+                    <h5>Total Transfer</h5>
+                    <p class="fs-4">₦{{ total_transfer|floatformat:2|intcomma }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <!-- Total Card -->
+        <div class="col-md-4">
+            <div class="card bg-primary text-white shadow-sm">
+                <div class="card-body">
+                    <h5>Total Card</h5>
+                    <p class="fs-4">₦{{ total_card|floatformat:2|intcomma }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Total Food -->
+        <div class="col-md-4">
+            <div class="card bg-secondary text-white shadow-sm">
+                <div class="card-body">
+                    <h5 style="color: rgb(147, 147, 147);">Total Food</h5>
+                    <p class="fs-4">₦{{ total_food|floatformat:2|intcomma }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Total Drink -->
+        <div class="col-md-4">
+            <div class="card bg-danger text-white shadow-sm">
+                <div class="card-body">
+                    <h5 >Total Drink</h5>
+                    <p class="fs-4">₦{{ total_drink|floatformat:2|intcomma }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+
+   <!-- Food and Drink Sales Table -->
+   <h3 class="mt-4">Food and Drink Sales Summary</h3>
+   <div class="table-responsive">
+       <table class="table table-bordered table-striped">
+           <thead class="table-dark">
+               <tr>
+                   <th>Date</th>
+                   <th>Food Sales (₦)</th>
+                   <th>Drink Sales (₦)</th>
+                   <th>Total Sales (₦)</th>
+               </tr>
+           </thead>
+           <tbody>
+            {% for row in food_drink_sales %}
+            <tr>
+                <td>{{ row.sales_day|date:"Y-m-d" }}</td>
+                <td>
+                    {% if row.food_total and row.food_total > 0 %}
+                        ₦{{ row.food_total|floatformat:2|intcomma }}
+                    {% else %}
+                        -------
+                    {% endif %}
+                </td>
+                <td>
+                    {% if row.drink_total and row.drink_total > 0 %}
+                        ₦{{ row.drink_total|floatformat:2|intcomma }}
+                    {% else %}
+                        0
+                    {% endif %}
+                </td>
+                <td>
+                    {% if row.food_total or row.drink_total %}
+                        ₦{{ row.food_total|add:row.drink_total|floatformat:2|intcomma }}
+                    {% else %}
+                        -------
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        
+           <!-- Add a row for totals -->
+           <tfoot>
+               <tr class="table-secondary">
+                   <td><strong>Total</strong></td>
+                   <td>
+                       {% if food_drink_totals.food_total %}
+                           ₦{{ food_drink_totals.food_total|floatformat:2|intcomma }}
+                       {% else %}
+                           -------
+                       {% endif %}
+                   </td>
+                   <td>
+                       {% if food_drink_totals.drink_total %}
+                           ₦{{ food_drink_totals.drink_total|floatformat:2|intcomma }}
+                       {% else %}
+                           -------
+                       {% endif %}
+                   </td>
+                   <td>
+                       {% if food_drink_totals.total_sales %}
+                           ₦{{ food_drink_totals.total_sales|floatformat:2|intcomma }}
+                       {% else %}
+                           -------
+                       {% endif %}
+                   </td>
+               </tr>
+           </tfoot>
+       </table>
+   </div>
+   <!-- Export Button for Food and Drink Table -->
+   <div class="d-flex justify-content-end mt-2">
+       <a href="{% url 'export_excel_food_drink' %}" class="btn btn-success me-2">
+           Export Food & Drink to Excel
+       </a>
+   </div>
+   
+   
+   <!-- Payment Breakdown Table -->
+   <h3 class="mt-4">Payment Breakdown</h3>
+   <div class="table-responsive">
+       <table class="table table-bordered table-striped">
+           <thead class="table-dark">
+               <tr>
+                   <th>Date</th>
+                   <th>Card Payments (₦)</th>
+                   <th>Transfer Payments (₦)</th>
+                   <th>Cash Payments (₦)</th>
+                   <th>Total Payments (₦)</th>
+               </tr>
+           </thead>
+           <tbody>
+               {% for row in payment_breakdown %}
+               <tr>
+                   <td>{{ row.payment_day|date:"Y-m-d" }}</td>
+                   <td>
+                       {% if row.card_total %}
+                           ₦{{ row.card_total|floatformat:2|intcomma }}
+                       {% else %}
+                           -------
+                       {% endif %}
+                   </td>
+                   <td>
+                       {% if row.transfer_total %}
+                           ₦{{ row.transfer_total|floatformat:2|intcomma }}
+                       {% else %}
+                           -------
+                       {% endif %}
+                   </td>
+                   <td>
+                       {% if row.cash_total %}
+                           ₦{{ row.cash_total|floatformat:2|intcomma }}
+                       {% else %}
+                           -------
+                       {% endif %}
+                   </td>
+                   <td>
+                       {% if row.total_payments %}
+                           ₦{{ row.total_payments|floatformat:2|intcomma }}
+                       {% else %}
+                           -------
+                       {% endif %}
+                   </td>
+               </tr>
+               {% endfor %}
+           </tbody>
+           <!-- Add a row for totals -->
+           <tfoot>
+               <tr class="table-secondary">
+                   <td><strong>Total</strong></td>
+                   <td>
+                       {% if payment_totals.card_total %}
+                           ₦{{ payment_totals.card_total|floatformat:2|intcomma }}
+                       {% else %}
+                           -------
+                       {% endif %}
+                   </td>
+                   <td>
+                       {% if payment_totals.transfer_total %}
+                           ₦{{ payment_totals.transfer_total|floatformat:2|intcomma }}
+                       {% else %}
+                           -------
+                       {% endif %}
+                   </td>
+                   <td>
+                       {% if payment_totals.cash_total %}
+                           ₦{{ payment_totals.cash_total|floatformat:2|intcomma }}
+                       {% else %}
+                           -------
+                       {% endif %}
+                   </td>
+                   <td>
+                       {% if payment_totals.total_payments %}
+                           ₦{{ payment_totals.total_payments|floatformat:2|intcomma }}
+                       {% else %}
+                           -------
+                       {% endif %}
+                   </td>
+               </tr>
+           </tfoot>
+       </table>
+   </div>
+   </div>
+   <!-- Export Button for Payment Breakdown Table -->
+   <div class="d-flex justify-content-end mt-2">
+       <a href="{% url 'export_excel_payment' %}" class="btn btn-success me-2">
+           Export Payments to Excel
+       </a>
+   </div>
+
+   <div class="d-flex justify-content-start mt-4 gap-2">
+    <a href="{% url 'export_pdf_report' %}" class="btn btn-danger">
+        Export  Page to PDF
+    </a>
+    <a href="{% url 'export_word_report' %}" class="btn btn-primary">
+        Export page to Word
+    </a>
+</div>
+
+
+
+</div>
+
+{% endblock %}
+
+
+

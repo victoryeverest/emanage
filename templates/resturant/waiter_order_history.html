@@ -1,0 +1,167 @@
+{% extends 'Resturant/base.html'%}
+{% block main_content %}
+<div class="container">
+    <h1>Order History</h1>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Table</th>
+                <th>Total Amount</th>
+                <th>Approved</th>
+                <th>Paid</th>
+                <th>Date</th>
+                <th>View</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td>{{ order.id }}</td>
+                <td>{{ order.table_no.name|default:"Takeaway" }}</td>
+                <td>₦{{ order.total }}</td>
+                <td>{{ order.approved|yesno:"Yes,No" }}</td>
+                <td>{{ order.paid|yesno:"Yes,No" }}</td>
+                <td>{{ order.date }}</td>
+                <td>
+                    <button class="view-order-btn" 
+                            style="background: none; border: none; cursor: pointer;" 
+                            onclick="fetchOrderDetails({{ order.id }})">
+                            <i data-feather="eye" class="action-eye" style="width: 15px;"></i>
+
+                    </button>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7">No orders found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+
+
+</div>
+
+<!-- Modal for viewing order details -->
+ <div style="    position: absolute;
+ width: 100%;
+ top: 1rem;
+ background-color: #3e3c3cc4;">
+
+    <div id="orderDetailsModal" style="width: 80%;" class=" hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeOrderModal()">×</span>
+            <h2>Order Details</h2>
+            <div id="orderDetailsContent">
+                <!-- Order details will be dynamically loaded here -->
+            </div>
+        </div>
+    </div>
+    
+
+ </div>
+
+<!-- Overlay -->
+<div id="modalOverlay" class=""></div>
+
+
+
+<style>
+    .modal {
+        display:;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0, 0, 0, 0.4);
+    }
+
+    .modal-content {
+        background-color: #fefefe;
+        margin: 15% auto;
+        padding: 20px;
+        border: 1px solid #888;
+        width: 50%;
+        border-radius: 10px;
+    }
+
+    .close-btn {
+        display: flex;
+        justify-content:flex-end ;
+        float: right;
+        font-size: 24px;
+        font-weight: bold;
+        cursor: pointer;
+        background-color: #fefefe !important;
+        color: red !important;
+    }
+
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        z-index: 999;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.4);
+    }
+
+    .hidden {
+        display: none !important;
+    }
+</style>
+
+
+<script>
+function fetchOrderDetails(orderId) {
+    const modal = document.getElementById("orderDetailsModal");
+    const modalContent = document.getElementById("orderDetailsContent");
+    const overlay = document.getElementById("modalOverlay");
+
+    modal.classList.remove("hidden");
+    overlay.classList.remove("hidden");
+    modal.style.display = "block";
+
+    fetch(`/restaurant/waiter/order-details/${orderId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                modalContent.innerHTML = `<p>${data.error}</p>`;
+            } else {
+                let orderHTML = `
+                    <p><strong>Order ID:</strong> ${data.sale_id}</p>
+                      <p><strong>Table:</strong> ${data.table ? data.table : "Takeaway"}</p>
+                    <p><strong>Waiter:</strong> ${data.waiter}</p>
+                    <p><strong>Total:</strong> ₦${data.total}</p>
+                    <h3>Items:</h3>
+                    <ul>
+                `;
+                data.items.forEach(item => {
+                    orderHTML += `<li>${item.quantity} x ${item.name} @ ₦${item.price} = ₦${item.total}</li>`;
+                });
+                orderHTML += `</ul>`;
+                modalContent.innerHTML = orderHTML;
+                // alert("modalContent.innerHTML: " + modalContent.innerHTML);
+            }
+        })
+        .catch(error => {
+            modalContent.innerHTML = `<p>Failed to fetch order details. Please try again later.</p>`;
+            console.error("Error fetching order details:", error);
+        });
+}
+
+function closeOrderModal() {
+    const modal = document.getElementById("orderDetailsModal");
+    const overlay = document.getElementById("modalOverlay");
+    modal.classList.add("hidden");
+    overlay.classList.add("hidden");
+    
+}
+</script>
+{% endblock %}

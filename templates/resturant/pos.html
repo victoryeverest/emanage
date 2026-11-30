@@ -1,0 +1,2007 @@
+{% extends 'Resturant/base.html'%} 
+{% load static %}
+{% block main_content %}
+<script src="{% static 'assets/js/jquery-3.7.1.min.js' %}"></script>
+<link rel="stylesheet" href="{% static 'assets/css/restaurant.css' %}">
+
+<style>
+    #menu-items .item{
+        height: fit-content !important;
+    }
+    
+    .cart-item{
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+    }
+
+    .imgContain{
+    border: ;
+    /* box-shadow: 1px 1px 10px rgb(210, 209, 209); */
+    width: 100px;
+    height: 80px !important;
+    background-color: #f1f1f1 !important;
+    /* padding-bottom: 0.8rem; */
+    /* border-top-left-radius: 12px;
+    border-bottom-right-radius: 12px; */
+    /* background-image: url('g1.png'); */
+    background-repeat: no-repeat;
+    border: 1px solid rgba(235, 235, 235, 0.813);
+    background-size: contain;
+    border-radius: 8px !important;
+    margin-top: 4px;
+    background-position: center center;
+
+
+}
+.mainContainImg{
+    /* border: 1px solid? rgb(82, 82, 82); */
+    /* background-image: url('../img/ET.png'); */
+
+
+    border-radius: 5px;
+    display: flex;
+    width: 130px;
+    justify-content: center;
+}
+.itemMYImage h3{
+    font-size: 12px !important;
+    color: rgba(171, 171, 171, 0.742);
+}
+.itemMYImage h4{
+    font-size: 14px !important;
+}
+
+.contain_texta{
+    display: flex;
+    flex-direction: column;
+    /* gap: 1.4rem; */
+    align-items: center;
+    /* padding-top: 0.8rem; */
+    margin-top: 1.;
+    height: 11rem;
+    /* border: 1px solid red; */
+}
+
+.item p {
+    /* margin-top: 13px !important; */
+    margin-left: 0 !important;
+}
+
+
+
+
+
+</style>
+
+<style>
+    /* Scrollbar for all elements */
+    ::-webkit-scrollbar {
+        width: 5px; /* Width of the scrollbar */
+        height: 4px; /* Height of the scrollbar for horizontal scrolling */
+    }
+    
+    /* Track */
+    ::-webkit-scrollbar-track {
+        background: #f1f1f1; /* Color of the scrollbar track */
+        border-radius: 10px; /* Rounded edges for the track */
+    }
+    
+    /* Handle (Thumb) */
+    ::-webkit-scrollbar-thumb {
+        background: #888; /* Color of the scrollbar thumb */
+        border-radius: 10px; /* Rounded edges for the thumb */
+        border: 2px solid #f1f1f1; /* Space around the thumb */
+    }
+    
+    /* Handle on hover */
+    ::-webkit-scrollbar-thumb:hover {
+        background: #7f2523c2; /* Darker color when hovering over the thumb */
+    }
+    
+    /* For Firefox */
+    * {
+        scrollbar-width: thin; /* Thin scrollbar */
+        scrollbar-color: #820505a7 #f1f1f1; /* Thumb color and track color */
+    }
+    </style>
+    
+
+  <link rel="stylesheet" href="{% static 'assets/css/resturant.css'%} ">
+  <div class="container"  style="padding:0px ;margin:0px;">
+    <!-- Sidebar -->
+  
+    <!-- Main Content -->
+    <div class="main-content2" style="padding-top: 0;padding-left: 0;">
+      <!-- Home Content -->
+      <div id="home" class="view active">
+          <!-- <h1 style=" margin-top: 0;
+            font-size:1.5rem;
+            ">Waiter</h1> -->
+
+            <div style="margin-top: -2rem; margin-bottom: 10px; display:  flex;column-gap: 5rem;">
+               <div style="width: 20rem;"> Dashboard / food </div>    <div style="display: flex; align-items: center;">
+            
+                    <input type="text"  id="search-menu" placeholder="Search menu..." oninput="searchMenuItems()" style=" height:  2.5rem; padding-left:6px ; border: 1px solid #E4E4E4; width: 25rem; background-color: #f4f4f4; margin-top: -0.5rem; ">
+                    <script>
+                        function searchMenuItems() {
+                        const searchInput = document.getElementById("search-menu").value.toLowerCase();
+                        const menuItemsContainer = document.getElementById("menu-items");
+                        const items = menuItemsContainer.querySelectorAll(".item");
+        
+                        items.forEach((item) => {
+                            const itemName = item.querySelector(".styleHeader").textContent.toLowerCase();
+                            if (itemName.includes(searchInput)) {
+                                item.style.display = "block";
+                            } else {
+                                item.style.display = "none";
+                            }
+                        });
+                    }
+                    </script>
+        
+        
+                </div>
+        
+            </div>
+      
+      <div class="flex-food-menu-update" style="display:  flex; height: 4rem; border: 1px solid #E4E4E4; gap: 3rem;">
+    
+        
+
+
+
+
+
+
+
+
+
+            
+            <div class="categories" style=" padding-left: 1rem; width:100%;overflow-X:scroll; margin: 0; align-items: center;">
+            <button class="category CategoryActive" data-category="all" style="height: 2.5rem;" >All</button>
+            {% for cat in category %}
+                <button class="category" data-category="{{cat.slug}}">{{cat.name}}</button>
+            {% endfor %}
+
+
+        </div>
+
+      </div>
+    
+          
+
+        <div id="menu-items"
+        style="margin-top: 1.5rem;">
+          <!-- Menu Items dynamically rendered here -->
+        </div>
+        <div class="transaction-container hidden">
+            <table class="transaction-table">
+                <thead>
+                    <tr>
+                        <th>Quantity</th>
+                        <th>Description</th>
+                        <th>Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody id="transactionBody">
+                    <!-- Dynamic rows will go here -->
+                </tbody>
+            </table>
+        </div>
+      </div>
+
+      <!-- Orders Content -->
+      <div id="orders" class="view">
+        <h1>Reserve Table</h1>
+        <div class="container">
+            <!-- Header -->
+            <header class="header">
+                <h1>Tables</h1>
+                <input type="text" id="searchInput" placeholder="Search table here..." class="search-bar">
+                <div id="tableStatusDisplay">
+                    <strong>Table Status:</strong> <span id="tableStatus">None</span>
+                </div>
+            </header>
+            </div>
+    
+            <!-- Legend -->
+            <div class="legend">
+                <span class="legend-item available">Available</span>
+                <span class="legend-item occupied">Occupied</span>
+                <span class="legend-item reserved">Reserved</span>
+            </div>
+            <!-- Payment Modal -->
+<div id="paymentModal" class="modal hidden">
+  <div class="modal-content">
+        <button class="close-discount" onclick="closePaymentModal()">X</button>
+        <h2>Make Payment</h2>
+        <p><strong>Selected Table:</strong> <span id="paymentTableId">None</span></p>
+        <p><strong>Amount:</strong> ₦<span id="paymentAmount">0</span></p>
+        <form id="paymentForm">
+        
+            <label for="customername">Customer Name: </label>
+            <input type="text" id="customerid" placeholder="Customer name" required style="width: 100%;
+            padding: 1px;
+            margin-bottom: 4px;
+            font-size: 16px;
+            height:2.5rem;
+            border: 1px solid #cccc;
+            border-radius: 5px">
+            
+            <label for="amountPaid">Enter Payment:</label>
+            <input type="number" id="amountPaid2" placeholder="Enter amount" required style="width: 100%;
+            padding: 1px;
+            margin-bottom: 10px;
+            font-size: 16px;
+            height:2.5rem;
+            border: 1px solid #cccc;
+            border-radius: 5px">
+          
+            <button class="btn-btn-submitCashierPayment " type="button" id="printReceiptButton" style="text-align: center; background-color: rgb(123, 5, 5);
+            color: #fff;
+            height:2.5rem;
+            border: 1px solid rgb(123, 5, 5);
+            border-radius:4px;
+            padding-left:3px;
+            padding-right:3px;
+            padding: 11px;
+            text-align: center;">Submit Payment</button>
+      </form>
+  </div>
+</div>
+
+<!-- Updated Buttons Section -->
+<div class="controls">
+  <button id="makeAvailableBtn" class="action-btn" disabled>Make Available</button>
+  <button id="makeOccupiedBtn" class="action-btn" disabled>Make Occupied</button>
+  <button id="reserveTableBtn" class="action-btn" disabled>Reserve Table</button>
+</div>
+
+    
+    
+            <!-- Tables Layout -->
+            <div id="tablesLayout" class="tables-layout">
+                <!-- Tables will be dynamically rendered here -->
+            </div>
+        </div>
+    
+    
+     
+
+
+      <!-- Reports Content -->
+      <div id="reports" class="view">
+        <h1>Customers</h1>
+        <div class="container">
+            <!-- Header -->
+            <header class="header">
+                <h1>Customers</h1>
+                <input type="text" placeholder="Search customers here..." class="search-bar" id="searchBar">
+                <button class="add-customer-btn" onclick="openCustomerModal()">+ Add new customer</button>
+            </header>
+    
+            <!-- Filters -->
+            <div class="filters">
+                <button class="filter-btn active">All customers</button>
+                <button class="filter-btn" onclick="viewRecentCustomers()">Recent customers</button>
+            </div>
+        </div>
+    
+        <!-- Customer Table -->
+        <div class="customer-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Mobile number</th>
+                        <th>Address</th>
+                        <th>Number of orders</th>
+                        <th>Last activity</th>
+                        <th>Total spend</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="customerTableBody">
+                    <!-- Rows will be dynamically rendered -->
+                </tbody>
+            </table>
+        </div>
+    
+        <!-- Pagination -->
+        <div class="pagination">
+            <button class="page-btn prev" onclick="prevPage()">Prev</button>
+            <span id="paginationNumbers"></span>
+            <button class="page-btn next" onclick="nextPage()">Next</button>
+        </div>
+    </div>
+
+
+   
+
+
+
+
+
+
+
+
+
+
+
+    
+    <!-- Add Customer Modal -->
+    <div id="addCustomerModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeCustomerModal()">×</span>
+            <h2>Add/Edit New Customer</h2>
+            <form id="addCustomerForm">
+                <label>Name:</label>
+                <input type="text" id="customerName" required>
+                <label>Mobile Number:</label>
+                <input type="text" id="customerMobile" required>
+                <label>Address:</label>
+                <input type="text" id="customerAddress" required>
+                <label>Number of Orders:</label>
+                <input type="number" id="customerOrders" required>
+                <label>Last Activity:</label>
+                <input type="date" id="customerActivity" required>
+                <label>Total Spend (₦ ):</label>
+                <input type="number" id="customerSpend" required>
+                <button type="button" onclick="addCustomer()">Save</button>
+            </form>
+        </div>
+    </div>
+   
+    
+    
+      <!-- Settings Content -->
+      <div id="settings" class="view">
+        <div class="container " >
+            <!-- Header -->
+            <header class="header">
+                <h1>Orders</h1>
+                <input type="text" id="searchBar" placeholder="Search by ID here..." class="search-bar" oninput="searchOrders()">
+            </header>
+    
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab-btn" onclick="viewOrdersOnHold()">Orders on hold</button>
+            </div>
+    
+            <!-- Filters -->
+            <div class="filters">
+                <select id="filterDateTime" class="filter-select" onchange="filterOrders()">
+                    <option value="date">Date</option>
+                    <option value="time">Time</option>
+                </select>
+                <select id="filterStatus" class="filter-select" onchange="filterOrders()">
+                    <option value="all">Order status</option>
+                    <option value="complete">Complete</option>
+                    <option value="on-hold">On Hold</option>
+                    <option value="canceled">Canceled</option>
+                </select>
+            </div>
+        </div>
+
+       
+    
+    
+        <!-- Orders Table -->
+        <div class="orders-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Order details</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Order type</th>
+                        <th>Order status</th>
+                        <th>Price</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersTableBody">
+                    <!-- Rows will be dynamically rendered -->
+                </tbody>
+            </table>
+        </div>
+    
+        <!-- Pagination -->
+        <div class="pagination">
+            <button class="page-btn prev" onclick="prevOrderPage()">Prev</button>
+            <span id="paginationNumbers"></span>
+            <button class="page-btn next" onclick="nextOrderPage() ">Next</button>
+        </div>
+    </div>
+    
+      
+    </div>
+
+    <div class="order-details" style="padding: 10px;
+     height: 78vh;justify-content: center;gap: 20px;
+    ">
+        <h2>Order Cart: <span id="saleIdText">0000</span> </h2>
+        <div class="order-info" id="order-info">
+            <div class="order-mode">
+            <button class="mode">Dine In</button>
+            <button class="mode">Takeaway</button>
+          </div>
+          <div class="e" id="Table_no" style="flex-direction: column;">
+            <div style="display: flex;gap: 10px;flex-wrap: wrap;align-items: center;justify-items: center;padding-top: 20px;">
+                <h3 style="padding: 20px 0px;width: 100%;">Choose Table</h3>
+                <h5 style="width: 100%;">New Table</h5>
+                {% for table in table %} {% if table.is_available == True %}
+                  <div style="display: flex;padding: 10px;gap: 10px;align-items: center;justify-items: center;width: 100px;border: 1px solid #820505a7; {% if table.is_available == False %} background:#820505a7;color:white; {% endif %}" >
+                      <input type="radio" value="{{table.id}}" name="Table_no" {% if table.is_available == False %} disabled {% endif %} >
+                      <div>{{table.name}}</div>
+                  </div>
+                  {% endif %} {% endfor %}
+                </div>
+                <div style="display: flex;gap: 10px;flex-wrap: wrap;align-items: center;justify-items: center;padding-top: 20px;">
+                  <!-- <h5 style="width: 100%;">Add to Table</h5>
+                  {% for table in table %} {% if table.is_available == False %}
+                    {% if last_sale.table_no == table %}
+                    <div style="display: flex;padding: 10px;gap: 10px;align-items: center;justify-items: center;width: 100px;border: 1px solid #820505a7; {% if table.is_available == False %} background:#820505a7;color:white; {% endif %}" >
+                        <input type="radio" value="{{table.id}}" name="Table_no" >
+                        <div>{{table.name}}</div>
+                    </div>
+                    {% endif %}{% endif %} {% endfor %} -->
+                  </div>
+          </div>
+        </div>
+          <!-- Order Information -->
+            <!-- <p><strong>Order ID:</strong> <span data-order-id></span></p>
+            <p><strong>Date:</strong> <span data-order-date></span></p> -->
+      
+       <div class="sales" id="sales-details" style="display: none;">
+         <!-- Cart Items -->
+         
+         <div class="cart-items" style="min-height: 400px;margin-top: 0 !important;">
+
+            
+        </div>
+           <div class="cart-summary">
+        <p><strong class="textBold">Total:</strong> <span id="subtotal" class="textlight">₦0</span></p>
+        <div id="order-infw">
+            <p class="flexamount">
+
+                <form action="{% url 'send_to_cashier' %}" method="post" id="send_to_cashier">
+                    {% csrf_token %}
+                    <input type="hidden" name="sale_id" value="{{ sale_id }}">
+                    <button type="submit" style="   height: 3rem;
+                    width: 100%;
+                    border: none;
+                    background-color: #810101ea;
+                    color: white;">Send to Cashier</button>
+                </form>
+        </div>
+     </div>   
+       </div>
+    
+  </div>
+  <div id="discountModal" class="modal hidden">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeDiscountModal()">×</span>
+        <h3>Apply Discount</h3>
+        <form id="discountForm">
+            <label for="discountType">Discount Type:</label>
+            <select id="discountType">
+                <option value="total">Total</option>
+                <option value="item">Specific Item</option>
+            </select>
+            <label for="discountPercentage">Discount Percentage:</label>
+            <input type="number" id="discountPercentage" placeholder="Enter discount percentage" required>
+            <div id="itemIndexContainer" class="hidden">
+                <label for="itemIndex">Item Index (1-based):</label>
+                <input type="number" id="itemIndex" placeholder="Enter item index">
+            </div>
+            <button type="submit">Apply Discount</button>
+        </form>
+    </div>
+</div>
+<div id="refundModal" class="modal hidden">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeRefundModal()">×</span>
+      <h3>Process Refund</h3>
+      <p>Are you sure you want to process a refund for the following items?</p>
+      <ul id="refundItemsList">
+        <!-- List of items to refund will be dynamically populated -->
+      </ul>
+      <div class="form-group">
+        <label for="refundReason">Refund Reason:</label>
+        <select id="refundReason">
+          <option value="customer_request">Customer Request</option>
+          <option value="order_error">Order Error</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-group hidden" id="additionalReasonContainer">
+        <label for="additionalReason">Additional Reason:</label>
+        <textarea id="additionalReason" placeholder="Provide additional reason"></textarea>
+      </div>
+      <button id="confirmRefundBtn">Confirm Refund</button>
+    </div>
+  </div>
+  <!-- Transaction Modal -->
+<div id="transactionModal" class="modal1 hidden">
+  <div class="modal-content">
+      <button class="close-discount" onclick="closeTransactionModal()" style="
+      cursor: pointer;
+      border-radius: 50%;
+      width: 31px;
+      height: 31px;
+      background-color: #920e0eb1;
+      border: 1px #920e0eb1;
+      margin-left: 211px;
+      color: #fff;
+      margin-top: -14px;">X</button>
+      <h4>Confirm Details</h3>
+      <form id="transactionForm">
+          <div class="form-group">
+              <label>Customer Name</label>
+              <input type="text" class="editForm" id="customerName" placeholder="Enter name">
+          </div>
+          <div class="form-group">
+              <label>Amount Paid</label></br>
+              <input type="number" class="editForm" id="amountPaid" placeholder="Enter Amount">
+          </div>
+          <div class="form-group">
+              <label>Table No</label></br>
+              <input type="text" id="tableNo"  class="editForm"placeholder="Enter no">
+          </div>
+<!-- <h2>Select Payment Option</h2>
+<div class="dropdown-container">
+  <select id="payment-method" class="styled-dropdown" onchange="displayPaymentFields()">
+    <option value="" disabled selected>Select Payment Option</option>
+    <option value="cash-transfer">Cash & Transfer</option>
+    <option value="cash-card">Cash & Card</option>
+    <option value="transfer-card">Transfer & Card</option>
+  </select>
+</div> -->
+
+
+<!--<div id="payment-form">
+    <form id="payment-details-form" onsubmit="submitPayment(event)">
+        <div id="dynamic-payment-fields">
+            Dynamic input fields will be appended here
+        </div>
+        <button type="submit" class="submitBtnSplitPayment">Submit</button>
+    </form>
+</div> -->
+
+        
+            <h4 style="margin-top: 26px; margin-left: 5px;">Payments Type</h4>
+        </div>
+          <div class="payment-types">
+              <button type="button" class="payment-btn" onclick="selectPaymentType('Cash')">Cash</button>
+mentType('Transfer')">Transfer</button>
+              <button type="button" class="payment-btn" onclick="selectPaymentType('Card')">Card</button>
+          </div>
+          <p><strong>Amount Paid:</strong> ₦ <input type="number" id="amountPaid" placeholder="Enter Amount"></p>
+        </p>              <button type="button" class="payment-btn">
+        <p><strong class="textBold">Amount Due:</strong> <span id="total" class="textlight"></span></span></p>
+          <div class="summary">
+              <p><strong>Total:</strong> <span id="modalTotal">0.00</span></p>
+              <p><strong>Payment Type:</strong> <span id="paymentType">None</span></p>
+              <p><strong>Amount Paid</strong>₦ <span id="ReciptAmoutPaid"></span></p>
+              <p><strong>Amount Due:</strong> <span id="ReciptAmountDue"></span></p>
+
+
+          </div>
+          <button type="button" class="btnorderResturant" onclick="printReceipt()">Print Receipt</button>
+      </form>
+  </div>
+</div>
+
+  
+    <!-- Order Details (Cart) -->
+    
+  
+  
+
+  
+    <div class="modal-overlay"></div>
+    <div class="modal-overlay"></div>
+  <div class="EndOfDayModal hidden">
+    <div class="modalContent">
+
+        <div>            
+            <div class="btnCloseEndDay">
+                <button class="btnCloseDay" onclick="closeEndOfDayModal()" style="background-color: rgb(123, 5, 5);">X</button>
+            </div>
+
+            <p><span>Clocked Out</span></p>
+            <h1>03:56pm</h1>
+            <h2>6Hours and 35min worked so far Today</h2>
+        </div>
+
+        <div class="btnCloseEndDay2">
+            <button class="btnCloseEndDay3">View Summary</button>
+            <button class="btnCloseEndDay4">End Day</button>
+        </div>
+    </div>
+  </div>
+<input type="hidden" value="{{request.user.id}}" id="cashierId">
+{% csrf_token %}
+  <script>
+let menuStorage = []; // Define menuStorage array
+
+    
+let cart = []; // Start with an empty cart
+
+let totalAmount = 0;
+let quantity = 1; // Default quantity
+let activeField = "quantityInput"; // Default active field
+let saleId = null; // Global variable to track the current sale ID
+
+
+   document.addEventListener("DOMContentLoaded", () => {
+    const menuItemsContainer = document.getElementById("menu-items");
+    const categories = document.querySelectorAll(".category");
+    const cartItemsContainer = document.querySelector(".cart-items");
+    const subtotalElement = document.getElementById("subtotal");
+    const taxElement = document.getElementById("tax");
+    const amountPaidInput = document.getElementById("amountPaid"); // Input field for Amount Paid
+    const totalElement = document.getElementById("total"); // Amount Due
+    const  orderMode = document.querySelectorAll(".mode");
+    const Customertakeaway = document.querySelectorAll(".form-group")
+    const Preventbutton = document.querySelector(".continue-btn")
+    const discountModal = document.getElementById("discountModal");
+  const refundModal = document.getElementById("refundModal");
+  const refundItemsList = document.getElementById("refundItemsList");
+  const refundReason = document.getElementById("refundReason");
+  const additionalReasonContainer = document.getElementById("additionalReasonContainer");
+  const additionalReason = document.getElementById("additionalReason");
+  const confirmRefundBtn = document.getElementById("confirmRefundBtn");
+
+
+
+    // Example menu data
+    const menuData = {
+        all: [{% for item in items %}
+            { name: "{{ item.name }}", price: {{ item.price }}, category: "{{ item.category }}", id: {{ item.id }} },{% endfor %}
+        ],
+        {% for cat in category %}{{ cat.slug }}: [
+            {% for item in items %}{% if item.category == cat %}{ name: "{{ item.name }}", price: {{ item.price }}, category: "{{ item.category }}", id: {{ item.id }} },{% endif %}{% endfor %}
+        ]{% if not forloop.last %}, {% endif %}{% endfor %}
+    };
+
+    // Function to display menu items for a category
+    const displayMenuItems = (category) => {
+        menuItemsContainer.innerHTML = ""; // Clear previous items
+        const items = menuData[category] || [];
+
+        if (items.length === 0) {
+            menuItemsContainer.innerHTML = "<p>No items available.</p>";
+        } 
+        else {
+            items.forEach((item) => {
+            const itemDiv = document.createElement("div");
+            itemDiv.className = "item";
+            itemDiv.innerHTML = `
+                
+            <div class="itemContainImage" id="id_${item.id}" style=" width: 8rem;"></div>  
+            <div class="contain_texta">   
+                <div class="containimage">
+                    <div class="mainContainImg">
+                        <div class="imgContain" style="display: flex;justify-content: center;align-items: center;">
+                            <svg width="69" height="62" viewBox="0 0 69 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M34.5001 8.71875C40.5117 8.71496 46.3132 10.7352 50.7915 14.392L52.2086 12.9483C47.3385 8.97687 41.0339 6.78127 34.5001 6.78127C27.9662 6.78127 21.6616 8.97687 16.7915 12.9483L18.2086 14.392C22.6869 10.7352 28.4884 8.71491 34.5001 8.71875Z" fill="#CBD2CF"/>
+                            <path d="M34.5 53.2812C31.0331 53.28 27.6061 52.6067 24.4462 51.3061C21.2864 50.0054 18.4659 48.1071 16.1719 45.7371L14.5781 47.0192C17.0709 49.5962 20.1365 51.66 23.5713 53.0737C27.0061 54.4873 30.7315 55.2184 34.5 55.2184C38.2685 55.2184 41.9939 54.4873 45.4287 53.0737C48.8635 51.66 51.9291 49.5962 54.4219 47.0192L52.8281 45.7371C50.5341 48.1071 47.7136 50.0054 44.5538 51.306C41.3939 52.6067 37.9669 53.28 34.5 53.2812Z" fill="#CBD2CF"/>
+                            <path d="M52.3127 28.2541C52.479 29.1615 52.5626 30.08 52.5625 31C52.564 32.6745 52.2845 34.3393 51.7336 35.9366C51.3448 35.4919 50.8546 35.1297 50.2969 34.875C48.8731 34.2189 47.3671 33.7235 45.8119 33.3996C47.7433 31.8326 48.982 29.6775 49.2962 27.3378C49.6103 24.998 48.9784 22.6341 47.5187 20.6886C46.059 18.7431 43.8716 17.3493 41.3661 16.7683C38.8605 16.1873 36.2086 16.4589 33.9069 17.5322C33.3141 17.0643 32.6042 16.7366 31.8397 16.5779C31.0753 16.4193 30.2797 16.4345 29.5233 16.6224C28.7668 16.8103 28.0726 17.1649 27.502 17.6551C26.9314 18.1453 26.5018 18.756 26.2511 19.4334C25.5665 19.3308 24.8657 19.3651 24.197 19.534C23.5284 19.7028 22.908 20.0021 22.3789 20.4112C21.8497 20.8203 21.4243 21.3294 21.1323 21.9032C20.8402 22.477 20.6885 23.1018 20.6875 23.7344C20.6868 24.3082 20.8111 24.8764 21.0531 25.4061C20.9908 25.4361 20.9271 25.4666 20.8625 25.4969C20.2666 25.7795 19.591 26.0998 19.1114 26.7007C18.6354 27.297 18.5091 27.9804 18.3975 28.5835C18.3573 28.842 18.2975 29.0977 18.2185 29.3486C18.1247 29.5816 18.0129 29.8082 17.8841 30.0268C17.5797 30.5788 17.2344 31.2048 17.2344 31.9688C17.2344 32.7327 17.5797 33.3585 17.8841 33.9107C18.0129 34.1293 18.1246 34.3559 18.2184 34.5889C18.2974 34.8398 18.3572 35.0954 18.3974 35.3539C18.509 35.9571 18.6354 36.6407 19.1114 37.2371C19.591 37.8378 20.2669 38.1581 20.8625 38.4407C21.117 38.5535 21.3625 38.6825 21.5971 38.8268C21.8159 38.9835 22.0223 39.1541 22.2148 39.3372C22.6952 39.7702 23.2398 40.2609 24.0249 40.4934C24.7826 40.7178 25.5292 40.617 26.1879 40.5283C26.477 40.4821 26.7692 40.4544 27.0625 40.4453C27.3558 40.4543 27.648 40.4819 27.9371 40.528C27.999 40.5363 28.0615 40.5447 28.1249 40.553C27.9267 40.8468 27.7823 41.1681 27.6975 41.5043C27.5984 41.8609 27.5885 42.2332 27.6686 42.5937C27.7486 42.9542 27.9165 43.2937 28.1599 43.5871C29.1535 44.7605 31.0635 45.0723 32.7073 44.3258C34.5828 43.4651 36.6534 43.017 38.7531 43.0174C40.8528 43.0179 42.9232 43.4668 44.7983 44.3282C44.8587 44.3556 44.9194 44.3816 44.9805 44.4062C41.9245 46.4016 38.2589 47.4728 34.5 47.4688C24.5404 47.4688 16.4375 40.0809 16.4375 31C16.4375 21.9191 24.5404 14.5313 34.5 14.5313C38.4585 14.5196 42.3094 15.7049 45.4503 17.9017C48.5265 20.0484 50.7709 23.0344 51.8567 26.4248L53.8985 25.8877C52.6853 22.0985 50.1774 18.7613 46.7399 16.3617C43.2292 13.9061 38.9247 12.5809 34.5 12.5938C23.3686 12.5938 14.3125 20.8508 14.3125 31C14.3125 41.1492 23.3686 49.4062 34.5 49.4062C39.6922 49.4097 44.6849 47.5825 48.4336 44.307C48.7836 44.124 49.0908 43.8802 49.3379 43.5895C49.4434 43.466 49.5348 43.333 49.6109 43.1927C52.8851 39.8333 54.6918 35.4942 54.6875 31C54.6877 29.9725 54.5944 28.9468 54.4086 27.9334L52.3127 28.2541ZM50.3578 37.6669C50.3831 37.7459 50.3898 37.8288 50.3775 37.9103C50.3652 37.9918 50.3342 38.07 50.2865 38.1398C49.9236 38.5684 49.0848 38.6524 48.377 38.3317C45.059 36.8097 41.2537 36.4184 37.6473 37.2286L37.6275 37.2295V37.2331C36.5039 37.4865 35.4152 37.8546 34.3822 38.3307C33.6731 38.6528 32.8335 38.569 32.4681 38.1375C32.421 38.0678 32.3906 37.9899 32.3786 37.9088C32.3667 37.8277 32.3736 37.7452 32.3989 37.6667C32.4786 37.3426 32.7886 36.8934 33.4186 36.6035C35.8879 35.4701 38.614 34.8797 41.3786 34.8797C44.1431 34.8797 46.8692 35.4701 49.3385 36.6035C49.968 36.8935 50.2781 37.3429 50.3578 37.6669ZM47.25 26.1562C47.253 27.5585 46.8375 28.9351 46.048 30.1385C45.2585 31.3419 44.1247 32.3267 42.7682 32.9875C40.6481 32.8521 38.5178 33.0273 36.4585 33.5064C36.7266 33.0297 36.8743 32.5043 36.8906 31.9688C36.8906 31.2048 36.5453 30.579 36.2409 30.0268C36.1121 29.8082 36.0004 29.5816 35.9066 29.3486C35.861 29.2146 35.8243 29.0781 35.7966 28.94C36.5013 29.5606 37.4196 29.94 38.396 30.0141C39.3723 30.0881 40.3468 29.8521 41.1542 29.3462C41.9616 28.8402 42.5524 28.0953 42.8264 27.2376C43.1005 26.38 43.041 25.4624 42.658 24.6402C42.275 23.8179 41.5921 23.1417 40.7249 22.726C39.8577 22.3103 38.8596 22.1807 37.8996 22.3591C36.9396 22.5375 36.0767 23.0129 35.4572 23.705C34.8376 24.397 34.4995 25.263 34.5 26.1562C34.5 26.1711 34.5 26.186 34.5 26.2009C34.1178 25.9245 33.7026 25.6884 33.2622 25.497C33.0077 25.3842 32.7621 25.2552 32.5275 25.111C32.4592 25.0656 32.3896 25.0134 32.3187 24.9562C32.9418 24.7632 33.5146 24.4551 34.0011 24.051C34.4876 23.6469 34.8773 23.1555 35.146 22.6077C35.4146 22.06 35.5563 21.4675 35.5622 20.8675C35.5681 20.2675 35.4381 19.6728 35.1803 19.1207C36.2983 18.6467 37.517 18.4028 38.75 18.4063C41.0036 18.4086 43.1641 19.2258 44.7576 20.6787C46.3511 22.1316 47.2475 24.1015 47.25 26.1562ZM36.625 26.1562C36.625 25.773 36.7496 25.3985 36.9831 25.0798C37.2166 24.7612 37.5485 24.5129 37.9368 24.3662C38.3251 24.2196 38.7524 24.1812 39.1646 24.256C39.5768 24.3307 39.9554 24.5153 40.2526 24.7862C40.5498 25.0572 40.7522 25.4024 40.8342 25.7783C40.9162 26.1541 40.8741 26.5437 40.7132 26.8977C40.5524 27.2517 40.28 27.5543 39.9306 27.7672C39.5811 27.9801 39.1703 28.0938 38.75 28.0938C38.1866 28.0931 37.6465 27.8888 37.2481 27.5256C36.8498 27.1624 36.6257 26.6699 36.625 26.1562ZM30.7812 18.4063C31.3066 18.4063 31.8202 18.5483 32.257 18.8144C32.6938 19.0805 33.0343 19.4588 33.2353 19.9013C33.4363 20.3439 33.489 20.8308 33.3865 21.3006C33.284 21.7704 33.031 22.2019 32.6595 22.5406C32.288 22.8794 31.8147 23.11 31.2995 23.2035C30.7842 23.2969 30.2501 23.249 29.7647 23.0656C29.2794 22.8823 28.8645 22.5719 28.5727 22.1736C28.2808 21.7754 28.125 21.3071 28.125 20.8281C28.1258 20.186 28.4059 19.5704 28.9039 19.1164C29.4019 18.6624 30.077 18.407 30.7812 18.4063ZM25.4688 21.3125C25.6596 21.3123 25.85 21.3307 26.0365 21.3675C26.1195 21.9696 26.3393 22.5494 26.6819 23.0697C27.0245 23.59 27.4824 24.0394 28.0263 24.3893C27.8926 24.8232 27.6287 25.2146 27.2644 25.5193C26.9 25.824 26.4496 26.0299 25.9638 26.1139C25.4781 26.1978 24.9762 26.1565 24.5148 25.9946C24.0534 25.8327 23.6507 25.5565 23.3521 25.1973C23.0534 24.838 22.8707 24.4099 22.8244 23.9611C22.7782 23.5122 22.8702 23.0606 23.0902 22.6569C23.3101 22.2531 23.6493 21.9134 24.0695 21.6759C24.4898 21.4384 24.9743 21.3125 25.4688 21.3125ZM27.0625 38.5078C26.6651 38.5153 26.2688 38.5499 25.877 38.6113C25.4079 38.6746 24.9651 38.7344 24.6817 38.6503C24.3762 38.5598 24.052 38.268 23.7092 37.959C23.4422 37.7063 23.1543 37.4727 22.8481 37.2601C22.5287 37.0576 22.1929 36.8775 21.8435 36.7216C21.4177 36.5197 21.0154 36.329 20.8301 36.0968C20.6482 35.8688 20.573 35.4621 20.4933 35.0312C20.4374 34.6788 20.3528 34.3307 20.2401 33.9898C20.1147 33.6629 19.962 33.3453 19.7832 33.0398C19.565 32.6457 19.3594 32.2731 19.3594 31.9688C19.3594 31.6644 19.565 31.2917 19.7826 30.8971C19.9615 30.5916 20.1143 30.274 20.2395 29.9471C20.3523 29.6062 20.437 29.2581 20.4929 28.9057C20.5726 28.4751 20.6477 28.0686 20.8296 27.8401C21.0155 27.6079 21.4172 27.4172 21.843 27.2153C21.9932 27.1441 22.1456 27.0718 22.2979 26.994C22.8605 27.4496 23.5333 27.7776 24.2614 27.9512C24.9894 28.1249 25.7521 28.1392 26.4874 27.9932C27.2227 27.8472 27.9098 27.5448 28.4927 27.1108C29.0755 26.6768 29.5377 26.1234 29.8416 25.4957C30.0428 25.6464 30.2346 25.8073 30.4159 25.9778C30.683 26.2304 30.9709 26.4641 31.277 26.6768C31.5965 26.8793 31.9324 27.0593 32.2818 27.2153C32.7076 27.4172 33.1098 27.6079 33.2951 27.8401C33.4771 28.0681 33.5522 28.4748 33.6319 28.9057C33.6878 29.2581 33.7725 29.6062 33.8852 29.9471C34.0105 30.274 34.1633 30.5916 34.3421 30.8971C34.56 31.2918 34.7656 31.6644 34.7656 31.9688C34.7656 32.2731 34.56 32.6458 34.3424 33.0404C34.1635 33.3459 34.0107 33.6634 33.8855 33.9903C33.8486 34.0939 33.8152 34.2014 33.7837 34.3194C33.3368 34.489 32.8958 34.6739 32.4608 34.8742C31.3655 35.3779 30.5676 36.2627 30.3258 37.2411C30.2549 37.5219 30.2331 37.8112 30.2612 38.0983C29.9753 38.3526 29.7033 38.5736 29.4438 38.6503C29.16 38.7343 28.7172 38.6746 28.2485 38.6113C27.8566 38.5499 27.4601 38.5153 27.0625 38.5078ZM45.7517 42.5963C43.5807 41.5996 41.1839 41.0803 38.7532 41.0798C36.3225 41.0794 33.9254 41.5979 31.754 42.5938C31.045 42.9159 30.2052 42.8322 29.84 42.4C29.7929 42.3303 29.7624 42.2524 29.7505 42.1713C29.7385 42.0901 29.7454 42.0076 29.7707 41.9291C29.8504 41.6051 30.1604 41.1559 30.7904 40.866C31.261 40.6491 31.7459 40.45 32.2381 40.2719C32.7435 40.4283 33.2783 40.4903 33.8106 40.4542C34.3429 40.418 34.8617 40.2845 35.3362 40.0616C36.1751 39.6749 37.0566 39.3705 37.9659 39.1534C38.5613 39.1294 39.1576 39.1327 39.7526 39.1633C42.1762 39.2854 44.5456 39.8653 46.7105 40.8661C47.3399 41.1559 47.6496 41.6048 47.7296 41.9293C47.7508 42.0118 47.7575 42.0969 47.7494 42.1813C47.5696 42.3583 47.3858 42.5316 47.1978 42.7012C46.9613 42.7728 46.7115 42.8005 46.4631 42.7825C46.2147 42.7644 45.9728 42.7011 45.7517 42.5963Z" fill="#CBD2CF"/>
+                            <path d="M64.25 4.84375V14.5312H61.0625V4.84375H58.9375V14.5312H55.75V4.84375H53.625V20.8281C53.6262 21.628 53.937 22.4019 54.5027 23.0133C55.0683 23.6247 55.8526 24.0345 56.7171 24.1703L55.7569 53.0606C55.7524 53.1333 55.75 53.2071 55.75 53.281C55.75 54.3087 56.1978 55.2943 56.9948 56.021C57.7918 56.7477 58.8728 57.156 60 57.156C61.1272 57.156 62.2082 56.7477 63.0052 56.021C63.8022 55.2943 64.25 54.3087 64.25 53.281C64.25 53.2071 64.2476 53.1335 64.2431 53.0606L64.0242 46.4707L61.9003 46.5293L62.1197 53.133C62.1197 53.1427 62.1205 53.1524 62.1211 53.1621C62.1237 53.2014 62.1251 53.2413 62.1251 53.2812C62.1251 53.7951 61.9012 54.2879 61.5027 54.6513C61.1042 55.0146 60.5637 55.2187 60.0001 55.2187C59.4365 55.2187 58.896 55.0146 58.4975 54.6513C58.099 54.2879 57.8751 53.7951 57.8751 53.2812C57.8751 53.2413 57.8766 53.2014 57.8791 53.1621C57.8798 53.1524 57.8803 53.1427 57.8806 53.133L58.8415 24.2187H61.1585L61.8359 44.5918L63.9598 44.5332L63.2825 24.1706C64.1471 24.0348 64.9315 23.625 65.4973 23.0136C66.063 22.4021 66.3739 21.6281 66.375 20.8281V4.84375H64.25ZM64.25 20.8281C64.2495 21.2134 64.0815 21.5828 63.7827 21.8552C63.4839 22.1276 63.0788 22.2808 62.6562 22.2812H57.3438C56.9212 22.2808 56.5161 22.1276 56.2173 21.8552C55.9185 21.5828 55.7505 21.2134 55.75 20.8281V16.4687H64.25V20.8281Z" fill="#CBD2CF"/>
+                            <path d="M12.2473 23.0977C14.3059 21.4859 15.6786 18.2902 15.6786 14.5312C15.6786 9.09898 12.8117 4.84375 9.1518 4.84375C5.49189 4.84375 2.625 9.09898 2.625 14.5312C2.625 18.1075 3.86759 21.1737 5.76097 22.8514L5.52323 30.0019L7.64717 30.0606L7.84759 24.0332C8.59464 24.2512 9.39302 24.2776 10.1555 24.1098L11.1201 53.1329C11.1201 53.1426 11.1209 53.1523 11.1215 53.162C11.1241 53.2013 11.1255 53.2412 11.1255 53.2811C11.1255 53.795 10.9016 54.2878 10.5031 54.6511C10.1046 55.0145 9.56412 55.2186 9.00053 55.2186C8.43695 55.2186 7.89644 55.0145 7.49793 54.6511C7.09941 54.2878 6.87553 53.795 6.87553 53.2811C6.87553 53.2412 6.87699 53.2013 6.87952 53.162C6.87952 53.1523 6.88071 53.1426 6.88098 53.1329L7.58329 31.9979L5.45935 31.9393L4.75691 53.0609C4.75239 53.1335 4.75 53.2074 4.75 53.2812C4.75 54.309 5.19777 55.2946 5.9948 56.0213C6.79183 56.748 7.87283 57.1562 9 57.1562C10.1272 57.1562 11.2082 56.748 12.0052 56.0213C12.8022 55.2946 13.25 54.309 13.25 53.2812C13.25 53.2074 13.2476 53.1338 13.2431 53.0609L12.2473 23.0977ZM4.75 14.5312C4.75 9.89542 7.02601 6.78125 9.1518 6.78125C11.2776 6.78125 13.5536 9.89542 13.5536 14.5312C13.5536 19.1671 11.2775 22.2812 9.1518 22.2812C7.02614 22.2812 4.75 19.1671 4.75 14.5312Z" fill="#CBD2CF"/>
+                            <path d="M22.8671 29.725L21.8047 32.6313L23.8208 33.244L24.8832 30.3377L22.8671 29.725Z" fill="#CBD2CF"/>
+                            <path d="M28.8515 33.9559L25.6641 34.9247L26.336 36.7628L29.5235 35.794L28.8515 33.9559Z" fill="#CBD2CF"/>
+                            <path d="M28.7144 29.2252L27.5356 30.8373L30.7231 32.7747L31.9018 31.1627L28.7144 29.2252Z" fill="#CBD2CF"/>
+                            </svg>
+                         </div>
+                     </div>
+                </div> 
+                    <div class="styleHeader" style=" padding-bottom:5px; padding-top:5px; font-size:0.8rem;width: 80%;overflow: hidden;text-overflow: ellipsis; white-space: nowrap;">${item.name}</div> 
+                    <div>   <p class="textPiceSmall">₦${item.price}</p> </div>
+                    <div>   <button class="add-to-cart" style=";">Add to Cart</button> </div>
+
+            </div>`;
+                menuItemsContainer.appendChild(itemDiv);
+                // Add item to cart when "Add to Cart" button is clicked
+                itemDiv.querySelector(".add-to-cart").addEventListener("click", () => {
+                    addToCart(item);
+                });
+            });
+        }
+    };
+
+
+
+
+document.getElementById("order-infw").style.display = "none";
+const addItem = (itemName, itemPrice, itemID, item) => {
+    const price = itemPrice; // Example fixed price per item
+   
+    const itemTotal = quantity * price;
+    totalAmount += itemTotal;
+    
+    // If this is the first item, create the sale
+    if (!saleId) {
+        alert("No sale ID found. Please create sale by choosing order type.");
+    } else {
+        // Add the item to the existing sale
+        addSaleItem(itemID, itemName, price, quantity, item);
+    }
+
+}
+
+function addSaleItem(itemID, itemName, price, quantity, item) {
+    $.ajax({
+        url: '/restaurant/add-sale-item/',
+        method: 'POST',
+        data: {
+            sale_id: saleId,
+            product_id: itemID,
+            quantity: quantity,
+            price: price,
+            csrfmiddlewaretoken: document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        success: function(response) {
+            console.log(`Item added to sale: ${itemName} x${quantity}`);
+            cart.push({ ...item, quantity: 1 });
+            updateCart(); // Refresh the cart display
+        },
+        error: function() {
+            console.log(saleId,
+            itemID,
+            quantity,
+            price)
+            alert(`Failed to add item: ${itemName}`);
+        }
+    });
+}
+
+
+    // Function to add an item to the cart
+    const addToCart = (item) => {
+        const existingItem = cart.find((cartItem) => cartItem.name === item.name);
+        if (existingItem) {
+
+        alert("item already in cart  ")       
+        }
+        else {
+                    console.log("hyf",item.name, item.price, item.id)
+                    addItem(item.name, item.price, item.id, item);
+                }
+                updateCart(); // Refresh the cart display
+                console.log(cart)
+            };
+
+
+
+    // Function to update the cart display
+    const updateCart = () => {
+        const cartItemsContainer = document.querySelector(".cart-items");
+        const transactionBody = document.getElementById("transactionBody");
+        cartItemsContainer.innerHTML = ""; // Clear previous cart items
+        transactionBody.innerHTML = ""; // Clear transaction table rows
+
+
+        if (cart.length === 0) {
+            cartItemsContainer.innerHTML = "<p>Your cart is empty!</p>";
+            subtotalElement.textContent = "₦0 ";
+            totalElement.textContent = "₦0";
+            return;
+        }
+
+        let subtotal = 0;
+
+        cart.forEach((item, index) => {
+            subtotal += item.price * item.quantity;
+
+            const cartItem = document.createElement("div");
+            cartItem.className = "cart-item";
+            cartItem.innerHTML = `
+                <div class="containCartItems">
+                <div>
+                     <button class="delete-btn" >&times;</button></div>
+    
+                </div>
+                    <div class="itemMYImage"> 
+                        <h3>${item.category.charAt(0).toUpperCase() + item.category.slice(1)}</h3>
+                        
+                         <h4  style="width:7.5rem">${item.name}</h4>
+                        
+                    </div>
+                </div>
+                <div class="pricingCart " style="margin-top:1rem;">
+                    <div>
+                        <div class="item-controls" style="margin-top:1rem; margin-bottom:8px;">
+                            <button class="btnQtyIncrease btn-res quantity-btn decrease" data-index="${index}">-</button>
+                            <span class="quantity">${item.quantity}</span>
+                            <button class="btnQtyIncrease quantity-btn increase" data-index="${index}">+</button>
+                        </div>
+                        <div><h4 style="margin-top:0px; font-size:15px">Price:₦ ${item.price}</h4></div>
+                    </div
+                </div>
+            </div>
+            `;
+            const transactionRow = `
+            <tr>
+                <td>${item.quantity}</td>
+                <td>${item.name}</td>
+                <td>${item.price}</td>
+                <td>${(item.quantity * item.price).toFixed(2)}</td>
+            </tr>
+        `;
+        transactionBody.innerHTML += transactionRow;
+            cartItemsContainer.appendChild(cartItem);
+
+            // Add functionality to "+" and "-" buttons
+            cartItem.querySelector(".decrease").addEventListener("click", () => {
+                const item = cart[index];
+                $.ajax({
+                    url: '/restaurant/decrease-sale-item/',
+                    method: 'POST',
+                    data: {
+                        sale_id: saleId,
+                        product_id: item.id,
+                        quantity: item.quantity - 1,
+                        csrfmiddlewaretoken: document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    success: function(response) {
+                        decreaseQuantity(index);
+                        console.log(`Item quantity decreased: ${item.name}`);
+                    },
+                    error: function() {
+                        alert(`Failed to decrease item quantity: ${item.name}`);
+                    }
+                });
+            });
+
+            cartItem.querySelector(".increase").addEventListener("click", () => {
+                
+                const item = cart[index];
+                $.ajax({
+                    url: '/restaurant/increase-sale-item/',
+                    method: 'POST',
+                    data: {
+                        sale_id: saleId,
+                        product_id: item.id,
+                        quantity: item.quantity + 1,
+                        csrfmiddlewaretoken: document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    success: function(response) {
+                        increaseQuantity(index);
+                        console.log(`Item quantity increased: ${item.name}`);
+                    },
+                    error: function() {
+                        alert(`Failed to increase item quantity: ${item.name}`);
+                    }
+                });
+            });
+
+            // Add functionality to delete button
+            cartItem.querySelector(".delete-btn").addEventListener("click", () => {
+    const item = cart[index]; // Get the item being deleted
+    $.ajax({
+        url: '/restaurant/delete-sale-item/', // Update to your endpoint
+        method: 'POST',
+        data: {
+            sale_id: saleId,
+            product_id: item.id,
+            csrfmiddlewaretoken: document.querySelector('[name=csrfmiddlewaretoken]').value,
+        },
+        success: function(response) {
+            if (response.success) {
+                cart.splice(index, 1); // Remove item from the cart array
+                updateCart(); // Update the cart UI
+                console.log("Item successfully removed from backend.");
+            } else {
+                alert("Failed to delete item: " + response.message);
+            }
+        },
+        error: function(error) {
+            alert("Error while deleting item from the backend.");
+            console.error(error);
+        },
+    });
+});
+
+
+
+            
+        });
+
+        const amountPaid = parseFloat(amountPaidInput.value) || 0; // Get Amount Paid, default to 0
+        const total = subtotal - amountPaid; // Calculate total (amount due)
+
+        subtotalElement.textContent = `₦${subtotal.toFixed(2)} `;
+        totalElement.textContent = `₦${total.toFixed(2)}`;
+    };
+
+    
+
+    // Function to decrease item quantity
+    const decreaseQuantity = (index) => {
+        if (cart[index].quantity > 1) {
+            cart[index].quantity -= 1;
+            updateCart();
+        }
+    };
+
+    // Function to increase item quantity
+    const increaseQuantity = (index) => {
+        cart[index].quantity += 1;
+        updateCart();
+    };
+
+    // Function to remove an item from the cart
+    const removeFromCart = (index) => {
+        cart.splice(index, 1); // Remove item at the given index
+        updateCart(); // Refresh the cart display
+    };
+
+    // Add event listeners for category buttons
+    categories.forEach((category) => {
+        category.addEventListener("click", () => {
+            categories.forEach((btn) => btn.classList.remove("CategoryActive"));
+
+        // Add the 'CategoryActive' class to the clicked button
+        category.classList.add("CategoryActive");
+            const categoryType = category.dataset.category;
+            displayMenuItems(categoryType);
+        });
+    });
+
+  // Select all radio buttons with the name 'Table_no'
+const tableNumberInputs = document.querySelectorAll('[name=Table_no]');
+
+// Add an event listener to each radio button in the group
+tableNumberInputs.forEach((radio) => {
+    radio.addEventListener('change', () => {
+        // Get the selected table number (value of the checked radio button)
+        const tableNumber = document.querySelector('[name=Table_no]:checked').value;
+
+        console.log(`Selected table number: ${tableNumber}`);
+
+        // Check if saleId exists before making the AJAX request
+        if (saleId) {
+            $.ajax({
+                url: '/restaurant/update-table-number/',
+                method: 'POST',
+                data: {
+                    sale_id: saleId,
+                    table_number: tableNumber,
+                    csrfmiddlewaretoken: document.querySelector('[name=csrfmiddlewaretoken]').value,
+                },
+                success: function (response) {
+                    console.log(`Table number updated successfully to: ${tableNumber}`);
+                    document.getElementById('sales-details').style.display = 'block';
+                    document.getElementById('order-info').style.display = 'none';
+                },
+                error: function () {
+                    alert('Failed to update table number.');
+                },
+            });
+        } else {
+            console.log('Sale ID not set. Cannot update table number.');
+        }
+    });
+});
+
+    document.querySelector("#Table_no").style.display = "none";
+    orderMode.forEach((mode) => {
+    mode.addEventListener("click", () => {
+        // Remove activeOrder from all buttons, then add it to the clicked button
+        orderMode.forEach((btn) => btn.classList.remove("activeOrder"));
+        mode.classList.add("activeOrder");
+
+        console.log(saleId, "Debug Sale ID");
+
+        const saleType = mode.textContent.trim(); // Trim text content to avoid whitespace issues
+
+        if (!saleId) {
+            const cashierId = document.getElementById('cashierId').value; // Get cashier ID
+            const saleIdText = document.getElementById('saleIdText'); // Sale ID display element
+
+            // Create sale if saleId doesn't exist
+            $.ajax({
+                url: '/restaurant/create-sale/',
+                method: 'POST',
+                data: {
+                    cashier_id: cashierId,
+                    total_amount: totalAmount || 0, // Ensure a fallback value
+                    csrfmiddlewaretoken: document.querySelector('[name=csrfmiddlewaretoken]').value,
+                },
+                success: function (response) {
+                    saleId = response.sale_id;
+
+                    // Show order information section
+                    document.getElementById("order-infw").style.display = "block";
+
+                    if (saleId.toString().length < 4) {
+                        saleIdText.innerText = saleId.toString().padStart(4, '0');
+                    }
+                    console.log(`Sale created successfully. Sale ID: ${saleId}`);
+
+                    // Proceed to set sale type once the sale is created
+                    setSaleType(saleType);
+                },
+                error: function () {
+                    alert('Failed to create sale.');
+                },
+            });
+        } else {
+            // Sale ID already exists, directly set the sale type
+            setSaleType(saleType);
+        }
+    });
+});
+
+// Function to handle setting the sale type
+function setSaleType(saleType) {
+    const tableNumberInput = document.querySelector("#Table_no"); // Ensure this element exists
+    const Customertakeaway = document.querySelectorAll(".customertakeaway"); // Ensure this is defined
+    if (saleType === "Dine In") {
+        $.ajax({
+            url: '/restaurant/set-sale-type/',
+            method: 'POST',
+            data: {
+                sale_id: saleId,
+                sale_type: 'Dine In',
+                csrfmiddlewaretoken: document.querySelector('[name=csrfmiddlewaretoken]').value,
+            },
+            success: function () {
+                tableNumberInput.style.display = "flex"; // Show table number input
+            },
+            error: function () {
+                alert('Failed to set sale type to Dine In.');
+            },
+        });
+    } else if (saleType === "Takeaway") {
+        $.ajax({
+            url: '/restaurant/set-sale-type/',
+            method: 'POST',
+            data: {
+                sale_id: saleId,
+                sale_type: 'Take Away',
+                csrfmiddlewaretoken: document.querySelector('[name=csrfmiddlewaretoken]').value,
+            },
+            success: function () {
+                document.getElementById('sales-details').style.display = 'block';
+                document.getElementById('order-info').style.display = 'none';
+                // tableNumberInput.style.display = "flex"; // Hide table number input
+                // Customertakeaway.forEach((item) => item.classList.add("hidden")); // Hide customer options
+                console.log(`Sale type set to: Take Away`);
+            },
+            error: function () {
+                alert('Failed to set sale type to Take Away.');
+            },
+        });
+    }
+}
+
+
+
+
+//     // Add event listener to the Amount Paid input field
+// amountPaidInput.addEventListener("input", updateCart);
+    
+
+    // Initialize the page with "All" category
+displayMenuItems("all");
+});
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const menuOptions = document.querySelectorAll(".menu-option"); // Menu options (sidebar links)
+    const views = document.querySelectorAll(".view"); // Content views
+  
+    // Function to show a specific view
+    const showView = (viewId) => {
+      views.forEach((view) => {
+        view.classList.remove("active"); // Hide all views
+        if (view.id === viewId) {
+          view.classList.add("active"); // Show the clicked view
+        }
+      });
+    };
+  
+    // Add event listeners to menu options
+    menuOptions.forEach((menuOption) => {
+      menuOption.addEventListener("click", (e) => {
+        e.preventDefault(); // Prevent default link behavior
+        const viewId = menuOption.dataset.view; // Get the `data-view` attribute
+        showView(viewId); // Show the corresponding view
+      });
+    });
+  
+    // Initialize: Show the home view by default
+    showView("home");
+  });
+  document.addEventListener("DOMContentLoaded", () => {
+  const orderIdElement = document.querySelector(".order-info p strong[data-order-id]");
+  const orderDateElement = document.querySelector(".order-info p strong[data-order-date]");
+
+  let orderId = 0; // Starting Order ID
+
+  // Function to generate a new Order ID
+  const generateOrderId = () => {
+    orderId += 1;
+    return String(orderId).padStart(6, "0"); // Pad with leading zeros
+  };
+
+  function clearCart() {
+    cart = []; // Reset cart array
+    updateCart(); // Update the cart display
+    alert("Cart has been cleared.");
+}
+
+
+  // Function to get the current date
+  const getCurrentDate = () => {
+    const now = new Date();
+    const day = String(now.getDate()).padStart(2, "0");
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const year = now.getFullYear();
+    return `${year}-${month}-${day}`; // Format: YYYY-MM-DD
+  };
+
+  // Set the initial Order ID and Date
+//   const updateOrderDetails = () => {
+//     orderIdElement.textContent = `#${generateOrderId()}`;
+//     orderDateElement.textContent = getCurrentDate();
+//   };
+
+  // Initialize order details
+//   updateOrderDetails();
+});
+// let orderId = parseInt(localStorage.getItem("orderId")) || 0;
+
+// const generateOrderId = () => {
+//   orderId += 1;
+//   localStorage.setItem("orderId", orderId); // Save the new ID in localStorage
+//   return String(orderId).padStart(6, "0");
+// };
+document.addEventListener("DOMContentLoaded", () => {
+    const orderIdElement = document.getElementById("order-id"); // Select the Order ID element
+    const orderDateElement = document.getElementById("order-date"); // Select the Date element
+  
+    // Load Order ID from localStorage or start at 0
+    let orderId = parseInt(localStorage.getItem("orderId")) || 0;
+  
+    // Function to generate a new Order ID
+    const generateOrderId = () => {
+      orderId += 1; // Increment Order ID
+      localStorage.setItem("orderId", orderId); // Save the new ID in localStorage
+      return String(orderId).padStart(6, "0"); // Format as a 6-digit number with leading zeros
+    };
+  
+    // Function to get the current date
+    const getCurrentDate = () => {
+      const now = new Date();
+      const day = String(now.getDate()).padStart(2, "0");
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const year = now.getFullYear();
+      return `${year}-${month}-${day}`; // Format: YYYY-MM-DD
+    };
+  
+    // Update the Order ID and Date dynamically
+    // const updateOrderDetails = () => {
+    //   orderIdElement.textContent = `#${generateOrderId()}`; // Set the Order ID
+    //   orderDateElement.textContent = getCurrentDate(); // Set the current date
+    // };
+  
+    // Initialize order details
+    // updateOrderDetails();
+  });
+  document.addEventListener("DOMContentLoaded", () => {
+    const tabs = document.querySelectorAll(".tab-btn");
+    const ordersTable = document.querySelector(".orders-table");
+  
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        tabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+  
+        // Example: Load specific data for "Orders on hold"
+        if (tab.textContent === "Orders on hold") {
+          ordersTable.querySelector("tbody").innerHTML = `
+            <tr>
+              <td>3456874</td>
+              <td>x1 Margarita pizza</td>
+              <td>2/2/2024</td>
+              <td>03:38</td>
+              <td>Dine in</td>
+              <td><span class="status on-hold">On Hold</span></td>
+              <td>245.65 EGP</td>
+              <td>
+                <button class="action-btn edit">✏️</button>
+                <button class="action-btn delete">🗑️</button>
+              </td>
+            </tr>
+          `;
+        } else {
+          // Reload original "Order history" content
+          location.reload(); // Or dynamically re-render the original table content
+        }
+      });
+    });
+  });
+  
+// Open the transaction modal
+function openTransactionModal() {
+    const modal = document.querySelector(".modal1");
+    const total = document.getElementById("total").textContent;
+    const modalAmountPaid = document.getElementById("ReciptAmoutPaid")
+    const modalAmountDue = document.getElementById("ReciptAmountDue") ;
+    const cloaeCartContent = document.querySelector(".order-details")
+    const UpdatesubtotalElement = document.getElementById("subtotal").innerHTML;
+    const UpdatetaxElement = document.getElementById("tax");
+    const  orderMode = document.querySelectorAll(".mode");
+
+    
+
+    const UpdateamountPaidInput = document.getElementById("amountPaid"); // Input field for Amount Paid
+    const UpdatetotalElement = document.getElementById("total").innerHTML; // Amount Due
+    const a = 12
+    const B = 4
+    
+    // Populate modal with current cart total
+    document.getElementById("modalTotal").textContent = UpdatesubtotalElement;
+     const myamountPaid = parseFloat(UpdateamountPaidInput.value) || 0;
+    modalAmountPaid.textContent=myamountPaid;
+    modalAmountDue.textContent=UpdatetotalElement ; 
+    
+
+
+ 
+
+
+
+
+
+
+
+    
+
+    // Display the modal
+    modal.classList.remove("hidden");
+    cloaeCartContent.classList.add("hidden")
+}
+
+// Close the transaction modal
+function closeTransactionModal() {
+    const cloaeCartContent = document.querySelector(".order-details")
+
+    const modal = document.getElementById("transactionModal");
+    modal.classList.add("hidden");
+    cloaeCartContent.classList.remove("hidden")
+
+}
+
+// Track selected payment type
+function selectPaymentType(type) {
+    document.getElementById("paymentType").textContent = type;
+}
+
+
+
+// Specify the payment method
+function pay(method) {
+    const paidAmount = parseFloat(document.getElementById('amountInput').value) || 0; // Get the paid amount
+    const due = paidAmount - totalAmount; // Calculate the difference
+
+    const amountDueElement = document.getElementById('amountDue');
+    const amountPaidElement = document.getElementById('amountPaid');
+
+    // Update the amount paid and due
+    amountPaidElement.innerText = paidAmount.toFixed(2);
+    amountDueElement.innerText = due.toFixed(2);
+
+    // Update colors
+    if (due < 0) {
+        amountDueElement.style.color = "red"; // Customer owes
+        alert(`The customer still owes NGN ${Math.abs(due).toFixed(2)}.`);
+    } else if (due > 0) {
+        amountDueElement.style.color = "green"; // Change due
+        alert(`You owe the customer NGN ${due.toFixed(2)} in change.`);
+    } else {
+        amountDueElement.style.color = "black"; // Exact payment
+        alert(`Payment is exact. Thank you for paying via ${method}!`);
+    }
+
+    if (due >= 0) {
+        // If the payment is complete or more, update the backend, print receipt, and reset UI
+        $.ajax({
+            url: '/salon/Pay-for-sale/', // Endpoint for completing the sale
+            type: 'POST',
+            data: {
+                sale_id: saleId,
+                csrfmiddlewaretoken: getCSRFToken(),
+            },
+            success: function (response) {
+                if (response.status === 'success') {
+                    alert('Sale has been successfully paid for.');
+                } else {
+                    console.log(saleId);
+                    if (!saleId) {
+                        response.message = "You have not selected any item!";
+                    }
+                    alert('Error: ' + response.message);
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Error:', error);
+                alert('An error occurred while completing the sale.');
+            }
+        });
+        printReceipt(paidAmount, due, method);
+        clearTransaction();
+        closePaymentModal();
+    }
+}
+
+document.getElementById('send_to_cashier').addEventListener('submit', function(event) {
+    event.preventDefault(); // Prevent the default form submission
+    const form = event.target;
+    const formData = new FormData(form); // Get form data
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    formData.append('csrfmiddlewaretoken', csrfToken);
+    formData.append('sale_id', saleId);
+
+    $.ajax({
+        url: form.action, // Form's action attribute
+        method: form.method, // Form's method attribute
+        data: formData, // Use FormData object
+        processData: false, // Required for FormData
+        contentType: false, // Required for FormData
+        success: function(response) {
+            alert('Sale completed successfully.');
+            window.location.href = '/restaurant/waiter/'; // Redirect to the waiter page
+        },
+        error: function(xhr, status, error) {
+            alert('Failed to complete sale.');
+        }
+    });
+});
+
+
+// Function to print a receipt
+function printReceipt(paidAmount, change, method) {
+    const UpdateamountPaidInput = document.getElementById("amountPaid").value; // Input field for Amount Paid
+    // Populate modal with current cart total
+    // document.getElementById("modalTotal").textContent = UpdatesubtotalElement;
+    const UpdatesubtotalElement = document.getElementById("subtotal").innerHTML
+    const tbody = document.getElementById('transactionBody');
+    const UpdatetotalElement = document.getElementById("total").innerHTML; // Amount Due    
+// Populate modal with current cart total
+ const myamountPaid = parseFloat(UpdateamountPaidInput.value) || 0;
+ const modalAmountPaid1 = document.getElementById("ReciptAmoutPaid").textContent
+    const modalAmountDue1 = document.getElementById("ReciptAmountDue").textContent ;
+
+
+
+
+
+    if (!tbody || !tbody.rows.length) {
+        alert("No transaction data to print.");
+        return;
+    }
+    // Generate receipt content
+    let receiptContent = `
+        <div style="text-align: center; font-family: Arial, sans-serif; margin: 20px;">
+            <h2 style="margin-bottom: 10px;">Elegante Resturant</h2>
+            <p style="margin: 5px 0;">No 1 Bria Street Ademola Adetokunbo Crescent<br>Wuse 2 Abuja</p>
+            <p style="margin: 5px 0;">07068686839</p>
+            <p style="margin: 5px 0;">${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}</p>
+            <p style="margin: 5px 0;">CHECK# 100022</p>
+            <hr>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                <thead>
+                    <tr>
+                        <th style="text-align: left;">QTY</th>
+                        <th style="text-align: left;">Description</th>
+                        <th style="text-align: right;">Price</th>
+                        <th style="text-align: right;">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+
+    Array.from(tbody.rows).forEach((row) => {
+        const cells = row.cells;
+        receiptContent += `
+            <tr>
+                <td>${cells[0].innerText}</td>
+                <td>${cells[1].innerText}</td>
+                <td>${cells[2].innerText}</td>
+                <td>${cells[3].innerText}</td>
+            </tr>
+        `;
+    });
+    // Add total, VAT, and payment info
+    receiptContent += `
+                </tbody>
+            </table>
+            <hr>
+            <p style="margin: 5px 0;"><strong>TOTAL: NGN ${UpdatesubtotalElement}</strong></p>
+            <p style="margin: 5px 0;">VAT (7.5%): NGN ${(totalAmount * 0.075).toFixed(2)}</p>
+            <p style="margin: 5px 0;">Cashier: User</p>
+            <p><strong>Paid: NGN ${modalAmountPaid1 }</strong></p>
+            <p><strong>Change: NGN ${modalAmountDue1}</strong></p>
+            
+           
+            <hr>
+            <p style ="padding: 0;
+    font-size: 12px;
+            <hr>
+            <p style="margin: 5px 0;">Powered by digi02.org</p>
+        </div>
+    `;
+
+    // Display the receipt in a new window for printing
+    const receiptWindow = window.open("", "Receipt", "width=400,height=600");
+    receiptWindow.document.write(receiptContent);
+    receiptWindow.document.close();
+    receiptWindow.print();
+}
+
+let customerData = []; // Array to store customer data
+let currentPage = 1; // Current page
+const rowsPerPage = 5; // Number of rows per page
+
+// Example customer data
+customerData = [
+    { name: "Ahmed Aly", mobile: "01254876529", address: "1901 Thorndrige", orders: 44, activity: "2024-04-01", spend: 4568 },
+    { name: "Adam Ahmed", mobile: "01024876559", address: "8502 Preston Rd", orders: 43, activity: "2024-03-31", spend: 2455 },
+    { name: "Jenny Wilson", mobile: "01144960845", address: "1901 Thorndrige", orders: 40, activity: "2013-08-16", spend: 3456 },
+    { name: "John Doe", mobile: "01589653210", address: "123 Main St", orders: 12, activity: "2023-12-01", spend: 1200 },
+    { name: "Jane Smith", mobile: "01856321087", address: "45 South Rd", orders: 7, activity: "2023-11-15", spend: 850 },
+    { name: "Alice Cooper", mobile: "01745231095", address: "789 Park Ave", orders: 24, activity: "2023-10-05", spend: 2300 },
+    // Add more sample data as needed
+];
+
+// Render table with pagination
+function renderTable(filteredData = customerData) {
+    const customerTableBody = document.getElementById("customerTableBody");
+    customerTableBody.innerHTML = ""; // Clear table
+
+    const start = (currentPage - 1) * rowsPerPage;
+    const end = start + rowsPerPage;
+    const pageData = filteredData.slice(start, end);
+
+    if (pageData.length === 0) {
+        customerTableBody.innerHTML = `<tr><td colspan="7">No customers found.</td></tr>`;
+        return;
+    }
+
+    pageData.forEach((customer) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td>${customer.name}</td>
+            <td>${customer.mobile}</td>
+            <td>${customer.address}</td>
+            <td>${customer.orders}</td>
+            <td>${new Date(customer.activity).toLocaleDateString()}</td>
+            <td>₦${customer.spend.toLocaleString()}</td>
+            <td><button class="action-btn">Make order</button></td>
+        `;
+        customerTableBody.appendChild(row);
+    });
+
+    renderPagination(filteredData);
+}
+
+// Render pagination
+function renderPagination(filteredData) {
+    const paginationNumbers = document.getElementById("paginationNumbers");
+    paginationNumbers.innerHTML = ""; // Clear pagination
+
+    const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+    for (let i = 1; i <= totalPages; i++) {
+        const pageBtn = document.createElement("button");
+        pageBtn.className = `page-btn ${i === currentPage ? "active" : ""}`;
+        pageBtn.textContent = i;
+        pageBtn.addEventListener("click", () => {
+            currentPage = i;
+            renderTable(filteredData);
+        });
+        paginationNumbers.appendChild(pageBtn);
+    }
+}
+
+// Go to the previous page
+function prevPage() {
+    if (currentPage > 1) {
+        currentPage--;
+        renderTable();
+    }
+}
+
+// Go to the next page
+function nextPage() {
+    const totalPages = Math.ceil(customerData.length / rowsPerPage);
+    if (currentPage < totalPages) {
+        currentPage++;
+        renderTable();
+    }
+}
+
+// Open the "Add Customer" modal
+function openCustomerModal() {
+    document.getElementById("addCustomerModal").classList.remove("hidden");
+}
+
+// Close the "Add Customer" modal
+function closeCustomerModal() {
+    document.getElementById("addCustomerModal").classList.add("hidden");
+}
+
+// Add a new customer
+function addCustomer() {
+    const name = document.getElementById("customerName").value;
+    const mobile = document.getElementById("customerMobile").value;
+    const address = document.getElementById("customerAddress").value;
+    const orders = parseInt(document.getElementById("customerOrders").value, 10);
+    const activity = document.getElementById("customerActivity").value;
+    const spend = parseFloat(document.getElementById("customerSpend").value);
+
+    if (!name || !mobile || !address || !orders || !activity || !spend) {
+        alert("Please fill all fields.");
+        return;
+    }
+
+    // Add the new customer to the array
+    customerData.unshift({ name, mobile, address, orders, activity, spend });
+    closeCustomerModal();
+    currentPage = 1; // Reset to the first page
+
+    renderTable(); // Re-render the table to include the new customer
+}
+
+// Search customers
+function searchCustomers() {
+    const searchTerm = document.getElementById("searchBar").value.toLowerCase();
+    const filteredData = customerData.filter((customer) =>
+        customer.name.toLowerCase().includes(searchTerm) ||
+        customer.mobile.includes(searchTerm) ||
+        customer.address.toLowerCase().includes(searchTerm)
+    );
+    currentPage = 1; // Reset to the first page when searching
+    renderTable(filteredData);
+}
+
+// Initialize the search bar event listener
+document.getElementById("searchBar").addEventListener("input", searchCustomers);
+
+// View recent customers
+function viewRecentCustomers() {
+    currentPage = 1;
+    renderTable();
+}
+
+// Initialize table
+renderTable();
+
+
+let orderData = []; // Array to store order data
+let currentOrderPage = 1; // Current page for orders
+const ordersPerPage = 5; // Number of orders per page
+
+// Example order data
+orderData = [
+    { id: "3456872", details: "x2 Chicken BBQ pizza", date: "2024-02-02", time: "03:36", type: "Takeaway", status: "On Hold", price: 3250.65 },
+    { id: "3456873", details: "x1 Vegetable pizza", date: "2024-02-02", time: "03:37", type: "Dine in", status: "Complete", price: 650.65 },
+    { id: "3456874", details: "x3 Margarita pizza", date: "2024-02-01", time: "10:15", type: "Takeaway", status: "Complete", price: 2000.50 },
+    { id: "3456872", details: "x2 Chicken BBQ pizza", date: "2024-02-02", time: "03:36", type: "Takeaway", status: "On Hold", price: 3250.65 },
+    { id: "3456873", details: "x1 Vegetable pizza", date: "2024-02-02", time: "03:37", type: "Dine in", status: "Complete", price: 650.65 },
+    { id: "3456874", details: "x3 Margarita pizza", date: "2024-02-01", time: "10:15", type: "Takeaway", status: "Complete", price: 2000.50 },
+    { id: "3456875", details: "x1 Tandoori pizza", date: "2024-01-28", time: "14:45", type: "Dine in", status: "Canceled", price: 550.00 },
+    { id: "3456876", details: "x2 Cheeseburger", date: "2024-01-20", time: "19:30", type: "Takeaway", status: "On Hold", price: 900.00 },
+    { id: "3456877", details: "x4 Pepperoni pizza", date: "2024-01-15", time: "21:10", type: "Dine in", status: "Complete", price: 3000.00 },
+    { id: "3456875", details: "x1 Tandoori pizza", date: "2024-01-28", time: "14:45", type: "Dine in", status: "Canceled", price: 550.00 },
+    { id: "3456876", details: "x2 Cheeseburger", date: "2024-01-20", time: "19:30", type: "Takeaway", status: "On Hold", price: 900.00 },
+    { id: "3456877", details: "x4 Pepperoni pizza", date: "2024-01-15", time: "21:10", type: "Dine in", status: "Complete", price: 3000.00 },
+    // Add more sample orders as needed
+];
+
+// Render the orders table
+function renderOrdersTable(filteredOrders = orderData) {
+    const ordersTableBody = document.querySelector(".orders-table tbody");
+    ordersTableBody.innerHTML = ""; // Clear existing table rows
+
+    const start = (currentOrderPage - 1) * ordersPerPage;
+    const end = start + ordersPerPage;
+    const pageOrders = filteredOrders.slice(start, end);
+
+    if (pageOrders.length === 0) {
+        ordersTableBody.innerHTML = `<tr><td colspan="8">No orders found.</td></tr>`;
+        return;
+    }
+
+    pageOrders.forEach((order) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td>${order.id}</td>
+            <td>${order.details}</td>
+            <td>${new Date(order.date).toLocaleDateString()}</td>
+            <td>${order.time}</td>
+            <td>${order.type}</td>
+            <td><span class="status ${order.status.toLowerCase()}">${order.status}</span></td>
+            <td>₦${order.price.toLocaleString()}</td>
+            <td>
+                <button class="action-btn edit" onclick="editOrder('${order.id}')">✏️</button>
+                <button class="action-btn delete" onclick="deleteOrder('${order.id}')">🗑️</button>
+            </td>
+        `;
+        ordersTableBody.appendChild(row);
+    });
+
+    renderOrdersPagination(filteredOrders);
+}
+
+// Render pagination for orders
+function renderOrdersPagination(filteredOrders) {
+    const paginationNumbers = document.querySelector(".pagination");
+    paginationNumbers.innerHTML = ""; // Clear existing pagination buttons
+
+    const totalPages = Math.ceil(filteredOrders.length / ordersPerPage);
+    for (let i = 1; i <= totalPages; i++) {
+        const pageBtn = document.createElement("button");
+        pageBtn.className = `page-btn ${i === currentOrderPage ? "active" : ""}`;
+        pageBtn.textContent = i;
+        pageBtn.addEventListener("click", () => {
+            currentOrderPage = i;
+            renderOrdersTable(filteredOrders);
+        });
+        paginationNumbers.appendChild(pageBtn);
+    }
+}
+
+// Go to the previous page for orders
+function prevOrderPage() {
+    if (currentOrderPage > 1) {
+        currentOrderPage--;
+        renderOrdersTable();
+    }
+}
+
+// Go to the next page for orders
+function nextOrderPage() {
+    const totalPages = Math.ceil(orderData.length / ordersPerPage);
+    if (currentOrderPage < totalPages) {
+        currentOrderPage++;
+        renderOrdersTable();
+    }
+}
+
+// Delete an order
+function deleteOrder(orderId) {
+    orderData = orderData.filter((order) => order.id !== orderId);
+    renderOrdersTable();
+}
+
+// Edit an order
+function editOrder(orderId) {
+    const order = orderData.find((order) => order.id === orderId);
+    if (!order) return alert("Order not found!");
+
+    // Populate a modal or form for editing (mock implementation below)
+    alert(`Editing Order ID: ${order.id}`);
+    // You can implement a modal similar to the "Add Customer" modal
+}
+
+// Filter orders by status or date
+function filterOrders() {
+    const statusSelect = document.querySelector(".filters .filter-select:nth-child(2)");
+    const selectedStatus = statusSelect.value;
+
+    const filteredOrders = selectedStatus === "all"
+        ? orderData
+        : orderData.filter((order) => order.status.toLowerCase() === selectedStatus.toLowerCase());
+
+    currentOrderPage = 1; // Reset to the first page when filtering
+    renderOrdersTable(filteredOrders);
+}
+
+// Search orders by ID
+function searchOrders() {
+    const searchTerm = document.querySelector(".search-bar").value.toLowerCase();
+    const filteredOrders = orderData.filter((order) =>
+        order.id.toLowerCase().includes(searchTerm)
+    );
+
+    currentOrderPage = 1; // Reset to the first page when searching
+    renderOrdersTable(filteredOrders);
+}
+
+// Attach event listeners for filters and search bar
+document.querySelector(".filters .filter-select:nth-child(2)").addEventListener("change", filterOrders);
+document.querySelector(".search-bar").addEventListener("input", searchOrders);
+
+// Initialize the orders table
+renderOrdersTable();
+
+
+function displayPaymentFields() {
+    const paymentMethod = document.getElementById("payment-method").value;
+    const dynamicFields = document.getElementById("dynamic-payment-fields");
+    dynamicFields.innerHTML = ""; // Clear existing fields
+  
+    let inputHTML = ""; // Variable to hold dynamically generated input fields
+    if (paymentMethod === "cash-transfer") {
+      inputHTML = `
+        <div class="form-field">
+            <input type="number" id="cash-amount" name="cash-amount" placeholder="Enter cash amount" required>
+        </div>
+        <div class="form-field">
+            <input type="number" id="transfer-amount" name="transfer-amount" placeholder="Enter transfer amount" required>
+        </div>
+        <div class="form-field">
+            <input type="number" id="SplitTotal" name="total-amount" placeholder="Total" readonly>
+        </div>
+      `;
+    } else if (paymentMethod === "cash-card") {
+      inputHTML = `
+        <div class="form-field">
+            <input type="number" id="cash-amount" name="cash-amount" placeholder="Enter cash amount" required>
+        </div>
+        <div class="form-field">
+            <input type="number" id="card-amount" name="card-amount" placeholder="Enter card amount" required>
+        </div>
+        <div class="form-field">
+            <input type="number" id="SplitTotal" name="total-amount" placeholder="Total" readonly>
+        </div>
+      `;
+    } else if (paymentMethod === "transfer-card") {
+      inputHTML = `
+        <div class="form-field">
+            <input type="number" id="transfer-amount" name="transfer-amount" placeholder="Enter transfer amount" required>
+        </div>
+        <div class="form-field">
+            <input type="number" id="card-amount" name="card-amount" placeholder="Enter card amount" required>
+        </div>
+        <div class="form-field">
+            <input type="number" id="SplitTotal" name="total-amount" placeholder="Total" readonly>
+        </div>
+      `;
+    }
+  
+    dynamicFields.innerHTML = inputHTML;
+  
+    // Add event listeners for input changes
+    const cashInput = document.getElementById("cash-amount");
+    const transferInput = document.getElementById("transfer-amount");
+    const cardInput = document.getElementById("card-amount");
+    const totalInput = document.getElementById("SplitTotal");
+    const BtnSplitPayment =document.querySelector(".submitBtnSplitPayment");
+  
+    const calculateTotal = () => {
+      let total = 0;
+      if (cashInput) total += parseFloat(cashInput.value) || 0;
+      if (transferInput) total += parseFloat(transferInput.value) || 0;
+      if (cardInput) total += parseFloat(cardInput.value) || 0;
+  
+      totalInput.value = total.toFixed(2); // Update total field
+    };
+  
+    // Attach input event listeners to calculate the total
+    if (cashInput) cashInput.addEventListener("input", calculateTotal);
+    if (transferInput) transferInput.addEventListener("input", calculateTotal);
+    if (cardInput) cardInput.addEventListener("input", calculateTotal);
+
+    BtnSplitPayment.addEventListener('click',(e)=>{
+        e.preventDefault()
+    })
+  }
+  
+function submitPayment(event) {
+  event.preventDefault(); // Prevent form submission
+
+  const paymentMethod = document.getElementById("payment-method").value;
+  const cashAmount = document.getElementById("cash-amount")?.value || 0;
+  const transferAmount = document.getElementById("transfer-amount")?.value || 0;
+  const cardAmount = document.getElementById("card-amount")?.value || 0;
+
+  // Combine all amounts based on the payment method
+  let totalAmount = 0;
+  if (paymentMethod === "cash-transfer") {
+      totalAmount = parseFloat(cashAmount) + parseFloat(transferAmount);
+  } else if (paymentMethod === "cash-card") {
+      totalAmount = parseFloat(cashAmount) + parseFloat(cardAmount);
+  } else if (paymentMethod === "transfer-card") {
+      totalAmount = parseFloat(transferAmount) + parseFloat(cardAmount);
+  }
+
+  
+  // Display total or process payment
+  alert(`Total Amount Paid: ₦${totalAmount.toFixed(2)}`);
+}
+document.addEventListener("DOMContentLoaded", () => {
+    const tablesLayout = document.getElementById("tablesLayout");
+    const tableStatusDisplay = document.getElementById("tableStatus");
+    const makeAvailableBtn = document.getElementById("makeAvailableBtn");
+    const makeOccupiedBtn = document.getElementById("makeOccupiedBtn");
+    const reserveTableBtn = document.getElementById("reserveTableBtn");
+    const paymentModal = document.getElementById("paymentModal");
+    const paymentTableId = document.getElementById("paymentTableId");
+    const paymentAmount = document.getElementById("paymentAmount");
+    const amountPaidInput = document.getElementById("amountPaid2");
+    const closepaymentModal = document.querySelector(".close-btn")
+
+    let selectedTable = null;
+    let actionType = null; // Track the action type (occupied or reserved)
+
+    const tablesData = [
+        { id: "T-01", status: "available" },
+        { id: "T-02", status: "reserved" },
+        { id: "T-03", status: "available" },
+        { id: "T-04", status: "occupied" },
+        { id: "T-05", status: "available" },
+        { id: "T-06", status: "occupied" },
+        { id: "T-07", status: "available" },
+        { id: "T-08", status: "reserved" },
+        { id: "T-09", status: "available" },
+    ];
+
+    // Function to render the table layout
+    const renderTables = () => {
+        tablesLayout.innerHTML = "";
+        tablesData.forEach((table) => {
+            const tableDiv = document.createElement("div");
+            tableDiv.className = `table ${table.status}`;
+            tableDiv.id = table.id;
+            tableDiv.textContent = table.id;
+
+            // Add click event to handle selection
+            tableDiv.addEventListener("click", () => {
+                if (selectedTable) {
+                    selectedTable.classList.remove("selected");
+                }
+                tableDiv.classList.add("selected");
+                selectedTable = tableDiv;
+
+                const tableData = tablesData.find((t) => t.id === table.id);
+                tableStatusDisplay.textContent = tableData.status.charAt(0).toUpperCase() + tableData.status.slice(1);
+
+                updateActionButtons(tableData.status);
+            });
+
+            tablesLayout.appendChild(tableDiv);
+        });
+    };
+
+    // Enable/disable buttons based on the status
+    const updateActionButtons = (status) => {
+        if (status === "available") {
+            makeAvailableBtn.disabled = true;
+            makeOccupiedBtn.disabled = false;
+            reserveTableBtn.disabled = false;
+        } else if (status === "occupied") {
+            makeAvailableBtn.disabled = false;
+            makeOccupiedBtn.disabled = true;
+            reserveTableBtn.disabled = false;
+        } else if (status === "reserved") {
+            makeAvailableBtn.disabled = false;
+            makeOccupiedBtn.disabled = false;
+            reserveTableBtn.disabled = true;
+        }
+    };
+
+    // Change the table status
+    const changeTableStatus = (newStatus) => {
+        const tableId = selectedTable.id;
+        const tableData = tablesData.find((table) => table.id === tableId);
+
+        if (tableData) {
+            tableData.status = newStatus;
+            tableStatusDisplay.textContent = newStatus.charAt(0).toUpperCase() + newStatus.slice(1);
+            renderTables();
+        }
+    };                  
+
+    // Open the payment modal
+    const openPaymentModal = (type) => {
+        if (!selectedTable) {
+            alert("Please select a table first.");
+            return;
+        }
+
+        actionType = type; // Store the action type
+        paymentTableId.textContent = selectedTable.id;
+        paymentAmount.textContent = type === "reserve" ? "500" : "200"; // Set payment amount based on action
+        paymentModal.classList.remove("hidden");
+    };
+
+    // Close the payment modal
+    closepaymentModal.addEventListener('click',() => {
+        paymentModal.classList.add("hidden");
+        amountPaidInput.value = ""; // Clear the input field
+    })
+
+    // Handle payment submission
+    const submitPayment = (event) => {
+        event.preventDefault();
+        const amountPaid = parseFloat(amountPaidInput.value);
+
+        if (actionType === "reserve" && amountPaid < 500) {
+            alert("You must pay at least ₦500 to reserve this table.");
+            return;
+        } else if (actionType === "occupied" && amountPaid < 200) {
+            alert("You must pay at least ₦200 to occupy this table.");
+            return;
+        }
+
+        // Change the table status after successful payment
+        const newStatus = actionType === "reserve" ? "reserved" : "occupied";
+        changeTableStatus(newStatus);
+
+        alert(`Payment successful! Table ${selectedTable.id} is now ${newStatus}.`);
+        closePaymentModal();
+    };
+
+    // Add event listeners to buttons
+    makeAvailableBtn.addEventListener("click", () => changeTableStatus("available"));
+    makeOccupiedBtn.addEventListener("click", () => openPaymentModal("occupied"));
+    reserveTableBtn.addEventListener("click", () => openPaymentModal("reserve"));
+
+    // Handle payment form submission
+    document.getElementById("paymentForm").addEventListener("submit", submitPayment);
+
+    // Initial render
+    renderTables();
+});
+
+
+document.addEventListener("DOMContentLoaded", () => {
+    const EndOfDayModal = document.querySelector(".EndOfDayModal");
+    const OpenModal = document.querySelector(".BtnMainOpenEndDAy")
+    const btnCloseModal = document.querySelector(".btnCloseDay")
+OpenModal.addEventListener('click',()=>{
+    EndOfDayModal.classList.remove("hidden")
+})
+btnCloseModal.addEventListener('click',()=>{
+    EndOfDayModal.classList.add("hidden")
+})
+
+});
+
+
+
+
+
+
+
+document.getElementById("send_to_cashier").addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    $.ajax({
+        url: "/send-to-cashier/",  // URL defined in your urls.py
+        method: "POST",
+        data: {
+            sale_id: document.querySelector('input[name="sale_id"]').value,
+            csrfmiddlewaretoken: document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        success: function (response) {
+            window.location.href = "/cashier/";  // Redirect to cashier page
+        },
+        error: function (error) {
+            console.error(error);
+        },
+    });
+});
+
+
+
+
+
+
+</script>
+{% endblock %}
+
+
+
+
+
+

@@ -1,0 +1,418 @@
+
+{% extends "resturant/base.html" %}
+{% load static %}
+{% block main_content %}
+<!-- DataTables CSS -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<!-- DataTables JS -->
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        color: black!;
+    }
+    @media print {
+    /* Hide all buttons and actions */
+    .exportBtn, .actions {
+        display: none;
+    }
+
+    /* Adjust margins for print */
+    body {
+        margin: 0;
+        padding: 0;
+    }
+    .header{
+        display: none;
+    }
+    .main-content {
+        box-shadow: none;
+    }
+}
+
+    .main-content {
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        margin: 20px auto;
+        max-width: 1200px;
+    }
+
+    .section-title {
+        font-size: 24px;
+        margin-bottom: 20px;
+        color: #333;
+        border-bottom: 2px solid #f5f5f5;
+        padding-bottom: 5px;
+    }
+
+    .summary-table, .dataTables_wrapper {
+        width: 100%;
+        margin-bottom: 20px;
+    }
+
+    .summary-table {
+        border-collapse: collapse;
+        border-spacing: 0;
+        margin-top: 15px;
+    }
+
+    .summary-table th, .summary-table td {
+        padding: 10px 15px;
+        text-align: left;
+        border: 1px solid #ddd;
+    }
+
+    .summary-table th {
+        background-color: #f5f5f5;
+    }
+
+    .highlight {
+        font-weight: bold;
+        color: #555;
+    }
+
+    .table-container {
+        margin-top: 20px;
+    }
+
+    .exportBtn {
+        background-color: white;
+        border: 1px solid rgb(123, 5, 5) !important;
+        color: black;
+        padding: 10px 20px;
+        border-radius: 5px;
+        text-decoration: none;
+        cursor: pointer;
+        font-size: 16px;
+        transition: background-color 0.3s ease;
+        margin-top: 15px;
+        display: inline-block;
+    }
+
+    .exportBtn:hover {
+        background-color: rgb(123, 5, 5);
+        color: white;
+    }
+    td{
+        padding: 5px;
+    }
+</style>
+
+<div style="color: black !important;" class="main-content">
+    <center style="margin-bottom: 2rem;">
+        <img src="{% static 'assets/img/elegantelogo.png' %}" alt=""> 
+        <div> <h3 style="margin-bottom: 1rem; color: black !important">Green Velvet Resturant  </h2> </div>  
+        <h3 style="color: black !important;" class="section-title" style="color: black;"> End of Day Sales Report</h2>
+    </center>
+    <br>
+<div style="color: black !important;" class="table-container">
+    <h3 style="color: black !important;" class="section-title">Report Details </h3>
+    <table id="detaiwewl" style="color: black !important;" class="display">
+        
+        <tbody>
+            <tr>
+                <td>Cashier:</td>
+                <td>{{day.staff | title}}</td>
+            </tr>
+            <tr>
+                <td>Day: </td>
+                <td>{{day.date}}</td>
+            </tr>
+            <tr>
+                <td>Approved: </td>
+                <td>{{day.approved}}</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+<hr>
+
+    <!-- Summary Section -->
+    <div style="margin: 2.5rem 0;">
+        <h3 style="color: black !important;" class="section-title">Summary</h3>
+        <table style="color: black !important;" class="summary-table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Starting Cash</td>
+                    <td style="color: black !important;" class="highlight">₦{{ day.start_amount }}</td>
+                </tr>
+                <tr>
+                    <td>Total Sales</td>
+                    <td style="color: black !important;" class="highlight">₦{{ total_sales }}</td>
+                </tr>
+                <tr>
+                    <td>Completed Sales</td>
+                    <td>{{ total_completed_sales }}</td>
+                </tr>
+                <tr>
+                    <td>Total Number of Payments</td>
+                    <td>{{ number_of_payment }}</td>
+                </tr>
+                <tr>
+                    <td>Pending Sales</td>
+                    <td>{{ total_pending_sales }}</td>
+                </tr>
+                <tr>
+                    <td>Total Payments</td>
+                    <td style="color: black !important;" class="highlight">₦{{ total_payments }}</td>
+                </tr>
+                <tr>
+                    <td>Total Transfer Payments</td>
+                    <td>₦{{ total_transfer_payments }}</td>
+                </tr>
+                <tr>
+                    <td>Total Cash Payments</td>
+                    <td>₦{{ total_cash_payments }}</td>
+                </tr>
+                <tr>
+                    <td>Total Card Payments</td>
+                    <td>₦{{ total_card_payments }}</td>
+                </tr>
+                <tr>
+                    <td>Total Cash Received</td>
+                    <td>₦{{ total_cash_received }}</td>
+                </tr>
+                <tr>
+                    <td>Total Change Given</td>
+                    <td>₦{{ total_change_given }}</td>
+                </tr>
+                <tr>
+                    <td>Expected Cash at Hand</td>
+                    <td style="color: black !important;" class="highlight">₦{{ expected_cash_at_hand }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Discounts Section -->
+    <div style="margin: 2.5rem 0;">
+        <h3 style="color: black !important;" class="section-title">Discounts</h3>
+        <table style="color: black !important;" class="summary-table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Total Discounts Proposed</td>
+                    <td>₦{{ total_sale_discounts }}</td>
+                </tr>
+                <tr>
+                    <td>Total Discounts Approved</td>
+                    <td>₦{{ total_approved_discounts }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Menu Impact Section -->
+    <div style="color: black !important;" class="table-container" style="margin: 2.5rem 0;">
+        <h3 style="color: black !important;" class="section-title">Menu Impact</h3>
+        <table id="menuTable" style="color: black !important;" class="display">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Total Quantity Sold</th>
+                    <th>Total Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in menu_impact %}
+                <tr>
+                    <td>{{ item.product__name }}</td>
+                    <td>{{ item.total_quantity }}</td>
+                    <td>₦{{ item.total_revenue }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+<!-- category Impact Section -->
+<div style="color: black !important;" class="table-container" style="margin: 2.5rem 0;">
+    <h3 style="color: black !important;" class="section-title">Category Impact</h3>
+    <table id="categoryTable" style="color: black !important;" class="display">
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th>Total Quantity Sold</th>
+                <th>Total Revenue</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in category_impact %}
+            <tr>
+                <td>{{ item.product__category__name }}</td>
+                <td>{{ item.total_quantity }}</td>
+                <td>₦{{ item.total_revenue }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+    <div style="color: black !important;" class="table-container" style="margin: 2.5rem 0;">
+        <h3 style="color: black !important;" class="section-title"> Sales History</h1>
+        <!-- Data Table -->
+        <table id="salesTable" style="color: black !important;" class="display">
+            <thead>
+                <tr>
+                    <th>Sale ID</th>
+                    <!-- <th>Cashier</th> -->
+                    <!-- <th>Completed</th> -->
+                    <th>Total (₦)</th>
+                    <th>Paid</th>
+                    <th>Payment Method</th>
+                    <!-- <th>Payment Amount</th> -->
+                    <!-- <th>Date</th> -->
+                </tr>
+            </thead>
+            <tbody>
+                {% for sale in sales %}
+                <tr>
+                    <td>{{ sale.id }}</td>
+                    <!-- <td>{{ sale.cashier }}</td> -->
+                    <!-- <td>{{ sale.completed }}</td> -->
+                    <td>₦{{ sale.total }}</td>
+                    <td>{{ sale.paid }}</td>
+                    <td>{{ sale.payment }}</td>
+                    <!-- <td>₦{{ sale.amount }}</td> -->
+                    <!-- <td>{{ sale.date }}</td> -->
+                    <td>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Actions Section -->
+    <div style="color: black !important;" class="actions">
+        {% if day.end %}
+        {% else %}
+            <a href="{% url 'resturant_end_day' %}" style="color: black !important;" class="exportBtn">End Day</a>          
+        {% endif %}
+        <button style="color: black !important;" class="exportBtn" onclick="printMainContent()">Print End of Day</button>
+    </div>
+</div>
+<!-- JavaScript -->
+<script>1
+    $(document).ready(function() {
+        // Initialize DataTables
+        $('#menuTable').DataTable({
+            responsive: true,
+            paging: true,
+            searching: false,
+            ordering: true,
+            info: true,
+            lengthChange: true,
+            language: {
+                search: "Filter:",
+                lengthMenu: "Display _MENU_ records per page",
+                info: "Showing _START_ to _END_ of _TOTAL_ records"
+            }
+        });
+        $('#categoryTable').DataTable({
+            responsive: true,
+            paging: true,
+            searching: false,
+            ordering: true,
+            info: true,
+            lengthChange: true,
+            language: {
+                search: "Filter:",
+                lengthMenu: "Display _MENU_ records per page",
+                info: "Showing _START_ to _END_ of _TOTAL_ records"
+            }
+        });
+        $('#salesTable').DataTable({
+            responsive: true,
+            paging: true,
+            searching: true,
+            ordering: true,
+            info: false,
+            lengthChange: true,
+            language: {
+                search: "Filter:",
+                lengthMenu: "Display _MENU_ records per page",
+                info: "Showing _START_ to _END_ of _TOTAL_ records",
+                emptyTable: "No sales data available",
+                zeroRecords: "No matching records found"
+            },
+            order: [[7, "desc"]], // Sort by Date column (index 7) descending by default
+            columnDefs: [
+                { orderable: false, targets: [0] } // Disable ordering for the Sale ID column
+            ]
+        });
+        $('#detaiwewl').DataTable({
+            responsive: true,
+            paging: true,
+            searching: true,
+            ordering: true,
+            info: true,
+            lengthChange: true,
+            language: {
+                search: "Filter:",
+                lengthMenu: "Display _MENU_ records per page",
+                info: "Showing _START_ to _END_ of _TOTAL_ records",
+                emptyTable: "No sales data available",
+                zeroRecords: "No matching records found"
+            },
+            order: [[7, "desc"]], // Sort by Date column (index 7) descending by default
+            columnDefs: [
+                { orderable: false, targets: [0] } // Disable ordering for the Sale ID column
+            ]
+        });
+
+        // End Day Button AJAX Handler
+        $('#endDayBtn').on('click', function() {
+            $.ajax({
+                url: "{% url 'resturant_end_day' %}",
+                method: 'POST',
+                data: {
+                    'csrfmiddlewaretoken': '{{ csrf_token }}'
+                },
+                success: function(response) {
+                    if (response.status === 'success') {
+                        alert(response.message);
+                        location.reload();
+                    } else {
+                        alert(response.message);
+                    }
+                },
+                error: function() {
+                    alert('Failed to end the day.');
+                }
+            });
+        });
+        
+    });
+</script>
+<script>
+    function printMainContent() {
+        var printContents = document.querySelector('.main-content').innerHTML;
+        var originalContents = document.body.innerHTML;
+
+        document.body.innerHTML = printContents;
+        window.print();
+        document.body.innerHTML = originalContents;
+    }
+</script>
+{% endblock %}

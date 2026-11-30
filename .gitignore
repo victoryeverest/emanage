@@ -1,0 +1,9 @@
+# Ignore settings.py
+settings.py
+
+# Ignore SQLite database
+db.sqlite3
+
+
+ 
+/templates/resturant/stock
