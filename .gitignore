@@ -1,9 +1,28 @@
 # Ignore settings.py
 settings.py
 
-# Ignore SQLite database
+# Ignore SQLite databases (local data, never ship)
 db.sqlite3
+*.sqlite3
 
+# Python runtime artifacts
+__pycache__/
+*.pyc
+*.pyo
 
+# Secrets / environment
+.secret_key
+.emanage-mode
+.env
+
+# Local test artifacts
+security_tests/*results*.json
+security_tests/pentest_fixtures.json
+
+# Misc
  
 /templates/resturant/stock
+
+# Never commit large binary archives
+*.rar
+*.zip

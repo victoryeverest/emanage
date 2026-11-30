@@ -1,0 +1,20 @@
+{% extends "resturant/base.html" %}
+{% load crispy_forms_tags %}
+{% block main_content %}
+<div class="container">
+    <br>
+    <div class="card" style="max-width: 640px; margin: 0 auto;">
+        <div class="card-header" style="background-color: #007bff; color: #fff;">My Profile</div>
+        <div class="card-body">
+            <p><strong>Username:</strong> {{ user.username }}</p>
+            <p><strong>Role:</strong> {{ user.role|default:"-" }}</p>
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                {{ form|crispy }}
+                <br>
+                <button type="submit" class="btn btn-success">Save Changes</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

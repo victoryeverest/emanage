@@ -1,0 +1,85 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
+        <meta name="robots" content="noindex, nofollow">
+        <title>Create your business - Elegante E-Management</title>
+        <link rel="shortcut icon" type="image/x-icon" href="{% static 'assets/img/ETT.png' %}">
+        <link rel="stylesheet" href="{% static 'assets/css/bootstrap.min.css' %}">
+        <link rel="stylesheet" href="{% static 'assets/plugins/fontawesome/css/fontawesome.min.css' %}">
+        <link rel="stylesheet" href="{% static 'assets/plugins/fontawesome/css/all.min.css' %}">
+        <link rel="stylesheet" href="{% static 'assets/css/style.css' %}">
+        <style>
+            .signup-errors { color: #dc3545; font-size: 0.85rem; text-align: left; margin-top: 4px; }
+        </style>
+    </head>
+    <body class="account-page">
+        <div id="global-loader"><div class="whirly-loader"></div></div>
+        <div class="main-wrapper">
+            <div class="account-content">
+                <div class="login-wrapper w-100 login-half">
+                    <div class="login-content">
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="login-userset">
+                                <div class="login-logo logo-normal">
+                                    <img src="{% static 'assets/img/elegantelogo.png' %}" alt="img">
+                                </div>
+                                <div class="login-userheading">
+                                    <h3>Create your business</h3>
+                                    <h4>Set up your own point of sale in under a minute.</h4>
+                                </div>
+                                <div class="form-login">
+                                    <label>Business name</label>
+                                    <div class="form-addons">
+                                        <input type="text" class="form-control" name="business_name" placeholder="e.g. Lekki Lounge &amp; Grill" required>
+                                        {% if form.errors.business_name %}<div class="signup-errors">{{ form.errors.business_name.0 }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="form-login">
+                                    <label>Username (owner)</label>
+                                    <div class="form-addons">
+                                        <input type="text" class="form-control" name="username" placeholder="Owner login username" required>
+                                        {% if form.errors.username %}<div class="signup-errors">{{ form.errors.username.0 }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="form-login">
+                                    <label>Password</label>
+                                    <div class="pass-group">
+                                        <input type="password" class="pass-input" name="password1" placeholder="Choose a strong password" required>
+                                        <span class="fas toggle-password fa-eye-slash"></span>
+                                    </div>
+                                    {% if form.errors.password1 %}<div class="signup-errors">{{ form.errors.password1.0 }}</div>{% endif %}
+                                </div>
+                                <div class="form-login">
+                                    <label>Confirm password</label>
+                                    <div class="pass-group">
+                                        <input type="password" class="pass-input" name="password2" placeholder="Repeat your password" required>
+                                    </div>
+                                    {% if form.errors.password2 %}<div class="signup-errors">{{ form.errors.password2.0 }}</div>{% endif %}
+                                    {% if form.non_field_errors %}<div class="signup-errors">{{ form.non_field_errors.0 }}</div>{% endif %}
+                                </div>
+                                <div class="form-login">
+                                    <button type="submit" class="btn btn-login">Create Business</button>
+                                </div>
+                                <div class="signinform text-center" style="margin-top: 12px;">
+                                    <h4>Already have an account? <a href="{% url 'login' %}">Sign in</a></h4>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="login-img">
+                        <img src="{% static 'assets/img/authentication/login02.png' %}" alt="img">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script src="{% static 'assets/js/jquery-3.7.1.min.js' %}"></script>
+        <script src="{% static 'assets/js/feather.min.js' %}"></script>
+        <script src="{% static 'assets/js/bootstrap.bundle.min.js' %}"></script>
+        <script src="{% static 'assets/js/theme-script.js' %}"></script>
+        <script src="{% static 'assets/js/script.js' %}"></script>
+    </body>
+</html>

@@ -28,8 +28,11 @@ def calculate_menu_cost(menu):
             converted_quantity = required_quantity  # Use quantity directly if units match
 
         # Calculate the cost: converted quantity * unit cost
-        stock_price = Purchase.objects.filter(stock=stock_item).last().unit_price
-        ingredient_cost = converted_quantity * stock_price
+        purchase = Purchase.objects.filter(stock=stock_item).order_by('-purchase_date').first()
+        if purchase is None:
+            # No purchase history for this ingredient - it contributes no known cost
+            continue
+        ingredient_cost = converted_quantity * purchase.unit_price
 
         # Add to total menu cost
         total_cost += ingredient_cost
@@ -57,9 +60,9 @@ def subtract_ingredients_for_menu(menu_id, quantity):
     # Assuming one recipe per menu
     recipe = menu.restaurant_recipes.first()
 
-    # If no recipe is found, raise an error
+    # Menu items without a linked recipe do not track stock; skip deduction
     if not recipe:
-        raise ValidationError(f"No recipe found for menu: {menu.name}")
+        return f"No recipe linked for menu: {menu.name}; skipped stock deduction."
 
     # Fetch all the ingredients required in the recipe
     recipe_ingredients = RecipeIngredient.objects.filter(recipe=recipe)

@@ -28,6 +28,11 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     username = models.CharField(max_length=50, unique=True)
     phone = models.CharField(max_length=15, blank=True, null=True)
     email = models.EmailField(blank=True, null=True)
+    # The business (tenant) this account belongs to. Superusers may have no tenant.
+    tenant = models.ForeignKey(
+        'tenants.Tenant', on_delete=models.CASCADE, null=True, blank=True,
+        related_name='members', help_text='Business this account belongs to',
+    )
     role = models.CharField(
         max_length=50,
         choices=[

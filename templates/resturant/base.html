@@ -59,76 +59,8 @@ div.dataTables_wrapper div.dataTables_info {
     padding-top: 68px !important;
 }
 </style>
-<div class="sidebar">
-    <div class="logo">Logo</div>
-    <ul class="menu">
-      <li><a href="#" class="menu-option" data-view="home">Home</a></li>
-      <li><a href="#" class="menu-option" data-view="settings">OrdersHistory</a></li>
-    </ul>
-    <div class="EndOfday">
-     <button class="BtnMainOpenEndDAy">End Of Day</button> 
-    </div>
-  </div>
-
 <div class="container-with-sidebar" style="display: flex;">
-    <!-- Sidebar -->
-    <div class="sidebar">
-        <ul class="sidebar-menu">
-            <li>
-                <h3>Restaurant</h3>
-            </li>
-            {% if user.role == "Waiter" %}
-            <li><a href="{% url 'resturant_waiter' %}"><i data-feather="user" style="width:18px; height:18px ;margin-right:10px"></i>Waiter</a></li>
-            <li><a href="{% url 'view_table' %}"><i data-feather="table" style="width:18px; height:18px; margin-right:10px;"></i>Table</a></li>   
-            <li><a href="{% url 'resturant_waiter_order_history' %}"><i data-feather="shopping-cart" style="width:18px; height:18px; margin-right:10px;"></i>Order History</a></li>   
-             {% endif %}
-
-            {% if user.role == "Cashier" %}
-            <li><a href="{% url 'resturant_cashier' %}"><i data-feather="user" style="width:18px; height:18px ;margin-right:10px"></i>Cashier</a></li>
-            <li><a href="{% url 'resturant_end_of_day_report' %}"><i data-feather="inbox" style="width:18px; height:18px ;margin-right:10px"></i>End of Day</a></li>
-            <li><a href="{% url 'resturant_sales_history' %}"> <i data-feather="shopping-cart" style="width:18px; height:18px ;margin-right:10px"></i>Sales</a></li>
-
-            {% endif %}
-            
-
-            {% if user.role == 'Manager'  or user.level >= 3  %}
-            <li><a href="{% url 'resturant_dashboard' %}"><i data-feather="bar-chart-2"  style="width:18px; height:18px ;margin-right:10px"></i>dashboard</a></li>
-            <li><a href="{% url 'resturant_manage_approvals' %}"> <i data-feather="box" style="width:18px; height:18px ;margin-right:10px"></i>Manage Approvals</a></li>
-            <li><a href="{% url 'resturant_menu_list' %}"> <i data-feather="book" style="width:18px; height:18px ;margin-right:10px"></i>Menu</a></li>
-            <li>
-                <a href="#"><i data-feather="list" style="width:18px; height:18px ;margin-right:10px"></i>Inventory</a>
-                <ul style="padding-left:3.5rem;list-style: circle;">
-                    <li style="margin: 0;"><a style="padding-left: 0;" href="{% url 'resturant_unit_list' %}">Measurement</a></li>
-                    <li style="margin: 0;"><a style="padding-left: 0;" href="{% url 'resturant_stock_list' %}">Stocks</a></li>
-                    <li style="margin: 0;"><a style="padding-left: 0;" href="{% url 'resturant_recipe_list' %}">Recipe</a></li>
-                </ul>
-            </li>
-            <li>
-                <a href="#"><i class="fa fa-edit" style="width:18px; height:18px ;margin-right:10px"></i>Account</a>
-                <ul style="padding-left:3.5rem;list-style: circle;">
-                    <li style="margin: 0;"><a style="padding-left: 0;" href="{% url 'record_purchase' %}">Purchase</a></li>
-                </ul>
-            </li>
-            <li><a href="{% url 'resturant_sales_history' %}"> <i data-feather="shopping-cart" style="width:18px; height:18px ;margin-right:10px"></i>Sales</a></li>
-
-            <li><a href="{% url 'resturant_report' %}"><i data-feather="file-text" style="width:18px; height:18px; margin-right:10px;"></i>Report </a></li>
-            <li><a href="{% url 'staff_management' %}"><i data-feather="users" style="width:18px; height:18px; margin-right:10px;"></i>Staff Management</a></li>
-
-
-
-            <!-- <li><a href="{% url 'resturant_account' %}"><i data-feather="" style="width:18px; height:18px; margin-right:10px;"></i>Accounts</a></li>    -->
-
-
-            <li><a href="{% url 'view_table' %}"><i data-feather="table" style="width:18px; height:18px; margin-right:10px;"></i>Table</a></li>   
-
-           {% endif %}
-          
-
-
-        </ul>
-    </div>
-
-    <!-- Main Content -->
+        <!-- Main Content -->
     <div class="main-content"
     style=" 
       padding:rem;

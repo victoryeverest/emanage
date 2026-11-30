@@ -112,7 +112,7 @@
         const salesChart = new Chart(salesCtx, {
             type: 'line',
             data: {
-                labels: {{ sales_chart_data.labels|safe }},
+                labels: [{% for l in sales_chart_data.labels %}"{{ l|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}],
                 datasets: [{
                     label: 'Daily Sales',
                     data: {{ sales_chart_data.values|safe }},
@@ -131,7 +131,7 @@
         const menuChart = new Chart(menuCtx, {
             type: 'bar',
             data: {
-                labels: {{ menu_chart_data.labels|safe }},
+                labels: [{% for l in menu_chart_data.labels %}"{{ l|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}],
                 datasets: [{
                     label: 'Menu Levels',
                     data: {{ menu_chart_data.values|safe }},

@@ -1,8 +1,8 @@
-{% extends 'Resturant/base.html'%} 
+{% extends 'resturant/base.html' %} 
 {% load static %}
 {% block main_content %}
 <script src="{% static 'assets/js/jquery-3.7.1.min.js' %}"></script>
-<link rel="stylesheet" href="{% static 'assets/css/restaurant.css' %}">
+<link rel="stylesheet" href="{% static 'assets/css/resturant.css' %}">
 
 <style>
     #menu-items .item{
@@ -664,7 +664,7 @@ let saleId = null; // Global variable to track the current sale ID
         all: [{% for item in items %}
             { name: "{{ item.name }}", price: {{ item.price }}, category: "{{ item.category }}", id: {{ item.id }} },{% endfor %}
         ],
-        {% for cat in category %}{{ cat.slug }}: [
+        {% for cat in category %}"{{ cat.slug }}": [
             {% for item in items %}{% if item.category == cat %}{ name: "{{ item.name }}", price: {{ item.price }}, category: "{{ item.category }}", id: {{ item.id }} },{% endif %}{% endfor %}
         ]{% if not forloop.last %}, {% endif %}{% endfor %}
     };
@@ -1956,15 +1956,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
 document.addEventListener("DOMContentLoaded", () => {
     const EndOfDayModal = document.querySelector(".EndOfDayModal");
-    const OpenModal = document.querySelector(".BtnMainOpenEndDAy")
-    const btnCloseModal = document.querySelector(".btnCloseDay")
-OpenModal.addEventListener('click',()=>{
-    EndOfDayModal.classList.remove("hidden")
-})
-btnCloseModal.addEventListener('click',()=>{
-    EndOfDayModal.classList.add("hidden")
-})
-
+    const OpenModal = document.querySelector(".BtnMainOpenEndDAy");
+    const btnCloseModal = document.querySelector(".btnCloseDay");
+    // The button only exists when the mini end-of-day nav is rendered.
+    if (OpenModal && EndOfDayModal) {
+        OpenModal.addEventListener('click', () => {
+            EndOfDayModal.classList.remove("hidden");
+        });
+    }
+    if (btnCloseModal && EndOfDayModal) {
+        btnCloseModal.addEventListener('click', () => {
+            EndOfDayModal.classList.add("hidden");
+        });
+    }
 });
 
 

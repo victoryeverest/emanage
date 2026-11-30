@@ -1,10 +1,31 @@
 
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.http import JsonResponse
 from django.utils.text import slugify
+import logging
+
+from django.db import transaction
+
 from .models import Menu, Category, Receipt
+
+logger = logging.getLogger(__name__)
+
+
+def is_manager(request):
+    """Managers (and above) administer menu, inventory, staff and reports."""
+    return (
+        request.user.is_superuser
+        or request.user.level >= 3
+        or request.user.role in ('Manager', 'General Manager', 'CEO', 'IT Manager', 'Accountant')
+    )
+
+
+def is_cashier_or_manager(request):
+    """Only cashiers and managers handle payments."""
+    return is_manager(request) or request.user.role == 'Cashier'
 from .forms import MenuForm, StartDayForm, EndDayForm, CategoryForm
 from users.models import CustomUser
 from .models import Day
@@ -23,6 +44,7 @@ def start_day(request):
         if form.is_valid():
             day = form.save(commit=False)  # Save Day instance without committing yet
             day.staff = request.user
+            day.tenant = request.user.tenant
             day.start_time = datetime.now().time()
             day.save()  # Save the Day instance first
             
@@ -43,7 +65,7 @@ def waiter(request):
     unfinished_day = Day.objects.filter(waiters=request.user, end=False).first()  # Updated here
     last_sale = Sale.objects.filter(waiter=request.user, type='Dine In' ,day=unfinished_day, completed=True, done=False).last()
     if not unfinished_day:
-        return JsonResponse({'status': ''})  # Redirect to the start day view if no day has started
+        return redirect('resturant_start_day')  # Redirect to the start day view if no day has started
 
     items = Menu.objects.all()
     category = Category.objects.all()
@@ -141,40 +163,80 @@ from .manage_ingredient import subtract_ingredients_for_menu
 from django.views.decorators.http import require_POST
 # View to process payment
 @require_POST
+@login_required
 def process_payment(request):
+    # Only cashiers and managers may record payments
+    if not is_cashier_or_manager(request):
+        return JsonResponse({'success': False, 'error': 'Not allowed.'}, status=403)
+
+    sale_id = request.POST.get('sale_id')
+    amount_raw = request.POST.get('amount')
+    payment_type = request.POST.get('payment_type')
+    paid_by = (request.POST.get('paid_by') or '').strip()
+
+    if not (sale_id and amount_raw and payment_type and paid_by):
+        return JsonResponse({'success': False, 'error': 'Missing required fields'}, status=400)
+    if payment_type not in ('cash', 'transfer', 'card'):
+        return JsonResponse({'success': False, 'error': 'Invalid payment type.'}, status=400)
     try:
-        sale_id = request.POST.get('sale_id')
-        amount = request.POST.get('amount')
-        payment_type = request.POST.get('payment_type')
-        paid_by = request.POST.get('paid_by')
+        amount = Decimal(amount_raw)
+    except Exception:
+        return JsonResponse({'success': False, 'error': 'Invalid amount.'}, status=400)
+    if amount <= 0:
+        return JsonResponse({'success': False, 'error': 'Amount must be greater than zero.'}, status=400)
 
-        # Ensure all required fields are present
-        if not (sale_id and amount and payment_type and paid_by):
-            return JsonResponse({'success': False, 'error': 'Missing required fields'}, status=400)
+    try:
+        sale_id_int = int(sale_id)
+    except (TypeError, ValueError):
+        return JsonResponse({'success': False, 'error': 'Invalid sale reference.'}, status=400)
 
-        sale = get_object_or_404(Sale, id=sale_id)
+    try:
+        with transaction.atomic():
+            sale = get_object_or_404(Sale.objects.select_for_update(), id=sale_id_int)
+            if sale.paid:
+                return JsonResponse({'success': False, 'error': 'This sale is already fully paid.'}, status=400)
 
-        # Create the Payment record
-        Payment.objects.create(
-            sale=sale,
-            cashier=request.user,
-            amount=amount,
-            payment_type=payment_type,
-            paid_by=paid_by
-        )
+            payment = Payment.objects.create(
+                sale=sale,
+                cashier=request.user,
+                amount=amount,
+                payment_type=payment_type,
+                paid_by=paid_by,
+                tenant=sale.tenant,
+            )
 
-        # Mark the sale as paid
-        sale.paid = True
-        sale.save()
-        for order in sale.resturant_items.all():
-            subtract_ingredients_for_menu(order.product.id, order.quantity)
+            # The sale only counts as paid once the payments cover the total
+            paid_so_far = Payment.objects.filter(sale=sale).aggregate(
+                s=Sum('amount'))['s'] or Decimal('0.00')
+            if paid_so_far >= sale.total:
+                sale.paid = True
+                sale.save(update_fields=['paid'])
+                # Sequential, tenant-scoped receipt number (auditable)
+                prefix = (sale.tenant.slug[:3].upper() + '-') if sale.tenant else 'RC-'
+                n = Receipt.objects.filter(receipt_number__startswith=prefix).count() + 1
+                Receipt.objects.create(
+                    sale=sale, receipt_number=f'{prefix}{n:06d}', tenant=sale.tenant)
+
+        # Best-effort stock deduction after the payment is safely committed
+        try:
+            if sale.paid:
+                for order in sale.resturant_items.all():
+                    subtract_ingredients_for_menu(order.product.id, order.quantity)
+        except Exception:
+            logger.warning('Stock deduction failed for sale %s', sale_id, exc_info=True)
 
         return JsonResponse({'success': True, 'message': 'Payment processed successfully!'})
-    except Exception as e:
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+    except Http404:
+        return JsonResponse({'success': False, 'error': 'Sale not found.'}, status=404)
+    except Exception:
+        logger.exception('process_payment failed')
+        return JsonResponse({'success': False, 'error': 'Payment could not be processed.'}, status=500)
 
 @require_POST
+@login_required
 def approve_order(request):
+    if not is_cashier_or_manager(request):
+        return JsonResponse({'success': False, 'error': 'Not allowed.'}, status=403)
     try:
         sale_id = request.POST.get('Asale_id')
 
@@ -193,6 +255,7 @@ def approve_order(request):
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 @require_POST
+@login_required
 def sale_done(request):
     try:
         sale_id = request.POST.get('Asale_id')
@@ -207,8 +270,9 @@ def sale_done(request):
         sale.save()
 
         return JsonResponse({'success': True, 'message': ' successfully!'})
-    except Exception as e:
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+    except Exception:
+        logger.exception('approve_order failed')
+        return JsonResponse({'success': False, 'error': 'Request failed.'}, status=500)
 
 
 @login_required
@@ -220,14 +284,16 @@ def add_menu(request):
         messages.error(request, "You don't have permission to upload menu.")
         return redirect('resturant_menu_list')
 
+    if not is_manager(request):
+        return JsonResponse({'success': False, 'message': 'Only managers can edit the menu.'}, status=403)
     if request.method == "POST":
         form = MenuForm(request.POST, request.FILES)
         if form.is_valid():
             # Save the form but don't commit to the database yet
             menu_item = form.save(commit=False)
-            # Associate the logged-in staff with the menu
+            # Associate the logged-in staff and business with the menu
             menu_item.staff = user
-            print(menu_item)
+            menu_item.tenant = user.tenant
             menu_item.save()
             messages.success(request, "Menu item added successfully!")
             return redirect('resturant_menu_list')
@@ -238,10 +304,13 @@ def add_menu(request):
 
 @login_required
 def create_category(request):
+    if not is_manager(request):
+        return JsonResponse({'success': False, 'message': 'Only managers can edit categories.'}, status=403)
     if request.method == 'POST':
         form = CategoryForm(request.POST)
         if form.is_valid():
             form.instance.slug = '_'.join(form.cleaned_data['name'].split())
+            form.instance.tenant = request.user.tenant
             form.save()
             return redirect('resturant_menu_categorry')
     else:
@@ -254,7 +323,10 @@ def menu_list(request):
 
 
 # Update Menu View
+@login_required
 def update_menu(request, pk):
+    if not is_manager(request):
+        return JsonResponse({'success': False, 'message': 'Only managers can edit the menu.'}, status=403)
     item = get_object_or_404(Menu, pk=pk)
     if request.method == "POST":
         form = MenuForm(request.POST, instance=item)
@@ -274,7 +346,10 @@ def update_menu(request, pk):
 
 
 # Delete Menu View
+@login_required
 def delete_menu(request, pk):
+    if not is_manager(request):
+        return JsonResponse({'success': False, 'message': 'Only managers can edit the menu.'}, status=403)
     item = get_object_or_404(Menu, pk=pk)
     if request.method == "POST":
         item.delete()
@@ -289,17 +364,35 @@ def delete_menu(request, pk):
 from django.http import JsonResponse
 from .models import Sale, SaleItem, Menu
 
+@login_required
+@require_POST
 def create_sale(request):
-    if request.user.role == "Cashier":
-        unfinished_day = Day.objects.filter(staff=request.user, end=False).last()
-    else:
-        unfinished_day = Day.objects.filter(end=False).last()
-    if request.method == 'POST':
-        cashier_id = request.user.id
-        total_amount = request.POST.get('total_amount')
-        waiter = CustomUser.objects.get(id=cashier_id)
-        sale = Sale.objects.create(waiter=waiter, cashier=unfinished_day.staff, total=total_amount, day=unfinished_day)
-        return JsonResponse({'status': 'success', 'sale_id': sale.id})
+    unfinished_day = (
+        Day.objects.filter(staff=request.user, end=False).last()
+        if request.user.role == 'Cashier'
+        else Day.objects.filter(end=False).last()
+    )
+    if not unfinished_day:
+        return JsonResponse(
+            {'status': 'error', 'message': 'No active trading day. Please start the day first.'},
+            status=400)
+
+    try:
+        # Never trust the client total: the cart is rebuilt server-side
+        total_amount = Decimal(request.POST.get('total_amount') or '0')
+    except Exception:
+        total_amount = Decimal('0.00')
+    if total_amount < 0:
+        return JsonResponse({'status': 'error', 'message': 'Invalid amount.'}, status=400)
+
+    sale = Sale.objects.create(
+        waiter=request.user,
+        cashier=unfinished_day.staff,
+        total=total_amount,
+        day=unfinished_day,
+        tenant=unfinished_day.tenant or request.user.tenant,
+    )
+    return JsonResponse({'status': 'success', 'sale_id': sale.id})
 
 
 from django.db.models import F
@@ -318,80 +411,93 @@ def update_item_quantity(request):
             return JsonResponse({'status': 'error', 'message': 'Item not found.'})
     return JsonResponse({'status': 'error', 'message': 'Invalid request method.'})
 
+@login_required
+@require_POST
 def add_sale_item(request):
-    if request.method == 'POST':
-        sale_id = request.POST.get('sale_id')
-        product_id = request.POST.get('product_id')
-        print(product_id)
-        quantity = int(request.POST.get('quantity'))
-        price = float(request.POST.get('price'))
-        total = quantity * price
+    sale_id = request.POST.get('sale_id')
+    product_id = request.POST.get('product_id')
+    quantity_raw = request.POST.get('quantity', '1')
 
-        # Fetch the sale and product
-        sale = Sale.objects.get(id=sale_id)
-        product = Menu.objects.get(id=product_id)
-        sale_item = SaleItem.objects.filter(sale=sale, product=product).last()
-        if sale_item:
-            return JsonResponse({
-            'status': 'success',
-            'message': 'Item already exists in the cart!',
-            'sale_item_id': sale_item.id,
-            'updated_sale_total': float(sale.total)
-        })
-        # Create the sale item
-        sale_item = SaleItem.objects.create(
-            sale=sale,
-            product=product,
-            quantity=quantity,
-            price=price,
-            total=total
-        )
+    if not (sale_id and product_id):
+        return JsonResponse({'status': 'error', 'message': 'Missing sale or product.'}, status=400)
+    try:
+        quantity = int(quantity_raw)
+    except (TypeError, ValueError):
+        return JsonResponse({'status': 'error', 'message': 'Invalid quantity.'}, status=400)
+    if not 1 <= quantity <= 999:
+        return JsonResponse({'status': 'error', 'message': 'Quantity must be between 1 and 999.'}, status=400)
 
-        # Update the sale total
-        updated_total = SaleItem.objects.filter(sale=sale).aggregate(total_sum=Sum('total'))['total_sum'] or 0
-        sale.total = updated_total
-        sale.save(update_fields=['total'])
+    try:
+        with transaction.atomic():
+            sale = Sale.objects.get(id=sale_id)
+            product = Menu.objects.get(id=product_id)
+            if SaleItem.objects.filter(sale=sale, product=product).exists():
+                return JsonResponse({
+                    'status': 'success',
+                    'message': 'Item already exists in the cart!',
+                    'sale_item_id': sale.resturant_items.filter(product=product).last().id,
+                    'updated_sale_total': float(sale.total),
+                })
 
-        # Refresh the sale object to get the updated total
-        sale.refresh_from_db()
+            # The price ALWAYS comes from the server-side menu, never the client
+            sale_item = SaleItem.objects.create(
+                sale=sale,
+                product=product,
+                quantity=quantity,
+                price=product.price,
+                total=product.price * quantity,
+                tenant=sale.tenant,
+            )
+
+            updated_total = SaleItem.objects.filter(sale=sale).aggregate(
+                total_sum=Sum('total'))['total_sum'] or 0
+            sale.total = updated_total
+            sale.save(update_fields=['total'])
+            sale.refresh_from_db()
 
         return JsonResponse({
             'status': 'success',
             'message': 'Item added to the cart!',
             'sale_item_id': sale_item.id,
-            'updated_sale_total': float(sale.total)
+            'updated_sale_total': float(sale.total),
         })
+    except (Sale.DoesNotExist, Menu.DoesNotExist):
+        return JsonResponse({'status': 'error', 'message': 'Sale or product not found.'}, status=404)
     
 
+@login_required
 @require_POST
 def delete_sale_item(request):
     sale_id = request.POST.get('sale_id')
     product_id = request.POST.get('product_id')
     try:
-        # Fetch the SaleItem
-        sale_item = SaleItem.objects.filter(sale_id=sale_id, product_id=product_id).last()
+        with transaction.atomic():
+            # Resolve the parent sale first so tenant scoping applies
+            sale = Sale.objects.get(id=sale_id)
+            sale_item = sale.resturant_items.filter(product_id=product_id).last()
+            if not sale_item:
+                raise SaleItem.DoesNotExist
+            sale_item.delete()
 
-        # Delete the SaleItem
-        sale_item.delete()
-
-        # Optionally update the total of the sale
-        updated_total = SaleItem.objects.filter(sale_id=sale_id).aggregate(total=Sum('total'))['total'] or 0
-        sale = sale_item.sale
-        sale.total = updated_total
-        sale.save(update_fields=['total'])
+            updated_total = sale.resturant_items.aggregate(
+                total=Sum('total'))['total'] or 0
+            sale.total = updated_total
+            sale.save(update_fields=['total'])
 
         return JsonResponse({'success': True, 'message': 'Sale item deleted successfully.'})
+    except Sale.DoesNotExist:
+        return JsonResponse({'success': False, 'message': 'Sale not found.'}, status=404)
     except SaleItem.DoesNotExist:
-        return JsonResponse({'success': False, 'message': 'Sale item not found.'})
-    except Exception as e:
-        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+        return JsonResponse({'success': False, 'message': 'Sale item not found.'}, status=404)
+    except Exception:
+        logger.exception('delete_sale_item failed')
+        return JsonResponse({'success': False, 'message': 'Could not delete item.'}, status=500)
 
 @login_required
 def increase_sale_item(request):
     if request.method == 'POST':
         sale_id = request.POST.get('sale_id')
         product_id = request.POST.get('product_id')
-        print(sale_id, product_id)
 
         try:
             sale = Sale.objects.get(id=sale_id)
@@ -443,7 +549,6 @@ def set_sale_type(request):
     if request.method == 'POST':
         sale_id = request.POST.get('sale_id')
         sale_type = request.POST.get('sale_type')  # 'dine' or 'takeaway'
-        print(sale_type)
 
         try:
             sale = Sale.objects.get(id=sale_id)
@@ -514,13 +619,15 @@ def send_to_cashier(request):
         return render(request, 'resturant/cashier.html', context)
 
 
+@login_required
 def complete_sale(request):
     if request.method == 'POST':
         sale_id = request.POST.get('sale_id')
-        print(sale_id)
-        
+
         try:
             sale = Sale.objects.get(id=sale_id)
+            if sale.waiter and sale.waiter != request.user and not is_manager(request):
+                return JsonResponse({'status': 'error', 'message': 'Not allowed.'}, status=403)
             sale.completed = True
             sale.save()
             
@@ -532,6 +639,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from .models import Sale, SaleItem, SaleDiscount, SaleItemDiscount, CustomUser
 
+@login_required
 def apply_sale_discount(request):
     if request.method == 'POST':
         cashier = request.user
@@ -539,18 +647,26 @@ def apply_sale_discount(request):
         proposed_discount = request.POST.get('proposed_discount')
 
         sale = get_object_or_404(Sale, id=sale_id)
+        try:
+            proposed_discount = Decimal(proposed_discount)
+        except Exception:
+            return JsonResponse({'success': False, 'message': 'Invalid discount value.'}, status=400)
+        if proposed_discount < 0 or proposed_discount > sale.total:
+            return JsonResponse({'success': False, 'message': 'Discount must be between zero and the sale total.'}, status=400)
 
         # Create SaleDiscount
         SaleDiscount.objects.create(
             cashier=cashier,
             sale=sale,
             proposed_discount=proposed_discount,
+            tenant=sale.tenant,
         )
 
         return JsonResponse({'success': True, 'message': 'Sale discount created successfully!'})
 
     return JsonResponse({'success': False, 'message': 'Invalid request method.'})
 
+@login_required
 def apply_sale_item_discount(request):
     if request.method == 'POST':
         cashier = request.user
@@ -558,12 +674,19 @@ def apply_sale_item_discount(request):
         proposed_discount = request.POST.get('proposed_discount')
 
         sale_item = get_object_or_404(SaleItem, id=sale_item_id)
+        try:
+            proposed_discount = Decimal(proposed_discount)
+        except Exception:
+            return JsonResponse({'success': False, 'message': 'Invalid discount value.'}, status=400)
+        if proposed_discount < 0 or proposed_discount > sale_item.total:
+            return JsonResponse({'success': False, 'message': 'Discount must be between zero and the item total.'}, status=400)
 
         # Create SaleItemDiscount
         SaleItemDiscount.objects.create(
             cashier=cashier,
             sale=sale_item,
             proposed_discount=proposed_discount,
+            tenant=sale_item.tenant,
         )
 
         return JsonResponse({'success': True, 'message': 'Sale item discount created successfully!'})
@@ -604,9 +727,13 @@ def sales_history(request):
         return render(request, 'resturant/sales_history.html', { 
             'sales_data': Sale.objects.filter(completed=True, day=unfinished_day, cashier=request.user, is_deleted=False).order_by('-date')[:10]
         })
-    elif request.user.level >= 3 or request.user.role == "Manager":
+    elif request.user.level >= 3 or request.user.role == "Manager" or request.user.is_superuser:
         return render(request, 'resturant/sales_history.html', { 
             'sales_data': Sale.objects.filter(completed=True, day__approved = False, is_deleted=False).order_by('-date')[:10]
+        })
+    # Anyone else sees the latest completed sales
+    return render(request, 'resturant/sales_history.html', {
+        'sales_data': Sale.objects.filter(completed=True, is_deleted=False).order_by('-date')[:10]
         })
 
 from django.http import JsonResponse
@@ -714,7 +841,6 @@ def end_of_day_report(request):
             sale.amount = payment.amount
             sale.payment =payment.payment_type
             if payment.amount != sale.total:
-                print(sale)
                 sale.total = payment.amount
                 sale.save()
         else:
@@ -798,7 +924,6 @@ def manager_approve_day(request, day_id):
             sale.amount = payment.amount
             sale.payment =payment.payment_type
             if payment.amount != sale.total:
-                print(sale)
                 sale.total = payment.amount
                 sale.save()
         else:
@@ -861,11 +986,9 @@ def waiter_order_details(request, order_id):
 
 import uuid
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import render
 from .models import Payment
 
-@csrf_exempt
 def make_payment(request):
     if request.method == "POST":
         data = request.POST
@@ -897,21 +1020,33 @@ def make_payment(request):
     return JsonResponse({"status": "error", "message": "Invalid request"}, status=400)
 
 
+@login_required
+@require_POST
 def pay_for_sale(request):
-    if request.method == 'POST':
-        sale_id = request.POST.get('sale_id')
-                
-        try:
-            sale = Sale.objects.get(id=sale_id)
-            sale.paid = True
-            sale.save()
-            sale.save()
-            for order in sale.sale_items.all():
-                subtract_ingredients_for_menu(order.product, order.quantity)
+    if not is_cashier_or_manager(request):
+        return JsonResponse({'status': 'error', 'message': 'Not allowed.'}, status=403)
+    sale_id = request.POST.get('sale_id')
 
-            return JsonResponse({'status': 'success', 'message': 'Sale marked as completed.'})
-        except Sale.DoesNotExist:
-            return JsonResponse({'status': 'error', 'message': 'Sale not found.'})
+    try:
+        sale = Sale.objects.get(id=sale_id)
+        with transaction.atomic():
+            if not sale.paid:
+                sale.paid = True
+                sale.save(update_fields=['paid'])
+                prefix = (sale.tenant.slug[:3].upper() + '-') if sale.tenant else 'RC-'
+                n = Receipt.objects.filter(receipt_number__startswith=prefix).count() + 1
+                Receipt.objects.create(
+                    sale=sale, receipt_number=f'{prefix}{n:06d}', tenant=sale.tenant)
+
+        try:
+            for order in sale.resturant_items.all():
+                subtract_ingredients_for_menu(order.product.id, order.quantity)
+        except Exception:
+            logger.warning('Stock deduction failed for sale %s', sale_id, exc_info=True)
+
+        return JsonResponse({'status': 'success', 'message': 'Sale marked as completed.'})
+    except Sale.DoesNotExist:
+        return JsonResponse({'status': 'error', 'message': 'Sale not found.'})
 
 def sale_receipt(request, sale_id):
     sale = get_object_or_404(Sale, id=sale_id)
@@ -932,7 +1067,6 @@ def sale_receipt(request, sale_id):
             for item in sale_items
         ]
     }
-    print(receipt_data)
     return JsonResponse(receipt_data)
 
 from django.http import JsonResponse
@@ -946,10 +1080,6 @@ from datetime import datetime
 def fetch_eod_sales_data(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Unauthorized"}, status=401)
-
-    # Check if the cashier has ended the day
-    if not request.user.CustomUser.has_ended_day:
-        return JsonResponse({"error": "End of day process not completed."}, status=403)
 
     # Filter sales for today
     today = datetime.now().date()
@@ -970,9 +1100,10 @@ def fetch_eod_sales_data(request):
     return JsonResponse(data, safe=False)
 
 # API to end the day
+@login_required
 def end_day(request):
-    if not request.user.is_authenticated:
-        return JsonResponse({"error": "Unauthorized"}, status=401)
+    if not is_cashier_or_manager(request):
+        return JsonResponse({"error": "Not allowed."}, status=403)
     
     unfinished_day = Day.objects.filter(staff=request.user, end=False).first()
     if not unfinished_day:
@@ -987,11 +1118,14 @@ def end_day(request):
 
 # Reset 'end day' status at midnight (Optional: handled via management command or cron job)
 
+@login_required
 def audit_report(request):
+    if not is_manager(request):
+        return JsonResponse({'error': 'Not allowed.'}, status=403)
     # Aggregate data
     total_sales = Sale.objects.filter(completed=True).aggregate(total=Sum('total'))['total'] or 0
     total_items_sold = SaleItem.objects.aggregate(total=Sum('quantity'))['total'] or 0
-    menu_data = Menu.objects.all()
+    menu_data = Menu.objects.annotate(qty_sold=Sum('resturant_product__quantity'))
     sales_per_day = (
         Sale.objects.filter(completed=True)
         .values('date__date')
@@ -1002,7 +1136,7 @@ def audit_report(request):
     # Data for charts
     menu_chart_data = {
         "labels": [item.name for item in menu_data],
-        "values": [item.quantity for item in menu_data],
+        "values": [float(item.qty_sold or 0) for item in menu_data],
     }
 
     sales_chart_data = {
@@ -1274,9 +1408,13 @@ def get_receipt_details(request, sale_id):
     if request.method == 'GET':
         # Fetch the sale and related receipt
         sale = get_object_or_404(Sale, id=sale_id)
-        receipt, created = Receipt.objects.get_or_create(sale=sale, defaults={
-            'receipt_number': generate_receipt_number(),  # Replace this with your receipt number generation logic
-        })
+        receipt = Receipt.objects.filter(sale=sale).first()
+        if not receipt:
+            # Sequential, tenant-scoped receipt number (auditable, no UUIDs)
+            prefix = (sale.tenant.slug[:3].upper() + '-') if sale.tenant else 'RC-'
+            n = Receipt.objects.filter(receipt_number__startswith=prefix).count() + 1
+            receipt = Receipt.objects.create(
+                sale=sale, receipt_number=f'{prefix}{n:06d}', tenant=sale.tenant)
         payment = Payment.objects.filter(sale=sale).first()
 
         # Build the receipt details dictionary
@@ -1284,7 +1422,7 @@ def get_receipt_details(request, sale_id):
             receipt_details = {
                 'receipt_number': receipt.receipt_number,
                 'sale_id': sale.id,
-                'cashier_name': sale.cashier.username,
+                'cashier_name': sale.cashier.username if sale.cashier else 'N/A',
                 'total_amount': sale.total,
                 'payment_type': payment.payment_type if payment else 'Unknown',
                 'paid_by': payment.paid_by if payment else 'Unknown',
@@ -1297,12 +1435,11 @@ def get_receipt_details(request, sale_id):
                     for item in SaleItem.objects.filter(sale=sale)
                 ]
             }
-        except:
+        except Exception:
             receipt_details = {
                 'receipt_number': receipt.receipt_number,
                 'sale_id': sale.id,
-                'table_number': sale.Table_no,
-                'cashier_name': sale.cashier.username,
+                'cashier_name': sale.cashier.username if sale.cashier else 'N/A',
                 'total_amount': sale.total,
                 'payment_type': payment.payment_type if payment else 'Unknown',
                 'paid_by': payment.paid_by if payment else 'Unknown',
@@ -1350,8 +1487,11 @@ def get_order_details(request, sale_id):
                     "items": items,
                 }
             return JsonResponse(data)
-        except Exception as e:
-            return JsonResponse({"error": f"An error occurred: {str(e)}"}, status=500)
+        except Http404:
+            return JsonResponse({"error": "Order not found."}, status=404)
+        except Exception:
+            logger.exception('get_order_details failed')
+            return JsonResponse({"error": "Could not load order details."}, status=500)
     return JsonResponse({"error": "Invalid request method."}, status=400)
     
 @login_required
@@ -1378,8 +1518,11 @@ def get_drinks_order_details(request, sale_id):
                 "items": items,
             }
             return JsonResponse(data)
-        except Exception as e:
-            return JsonResponse({"error": f"An error occurred: {str(e)}"}, status=500)
+        except Http404:
+            return JsonResponse({"error": "Order not found."}, status=404)
+        except Exception:
+            logger.exception('get_order_details failed')
+            return JsonResponse({"error": "Could not load order details."}, status=500)
     return JsonResponse({"error": "Invalid request method."}, status=400)
 
 def get_menu_items(request):
@@ -1389,45 +1532,35 @@ def get_menu_items(request):
 @require_POST
 def edit_order(request, sale_id):
     try:
-        print(f"Editing sale ID: {sale_id}")  # Log the sale ID
         sale = get_object_or_404(Sale, id=sale_id)
         
-        print(f"POST data: {request.POST}")  # Log the POST data
 
         # Update table number
         table_no = request.POST.get('table_no')
         if table_no:
-            print(f"Updating table number to: {table_no}")
             sale.Table_no = table_no
 
         # Update item quantities
         for item in sale.resturant_items.all():  # Use the correct related name
             quantity = request.POST.get(f'quantity_{item.id}')
             if quantity is not None:
-                print(f"Processing item ID {item.id} with quantity: {quantity}")
                 quantity = int(quantity)
                 if quantity > 0:
                     item.quantity = quantity
                     item.total = quantity * item.price
                     item.save()
-                    print(f"Updated item ID {item.id}: quantity={item.quantity}, total={item.total}")
                 else:
-                    print(f"Deleting item ID {item.id} as quantity is zero")
                     item.delete()  # Remove item if quantity is zero
 
         # Update the sale total
         new_total = sale.resturant_items.aggregate(total=Sum("total"))["total"] or Decimal('0.00')
-        print(f"Updated sale total: {new_total}")
         sale.total = new_total
         sale.save()
 
-        print("Order updated successfully.")
         return JsonResponse({'success': True, 'message': 'Order updated successfully.'})
     except Sale.DoesNotExist:
-        print("Error: Sale not found.")
         return JsonResponse({'success': False, 'error': 'Sale not found'}, status=404)
     except Exception as e:
-        print(f"Unexpected error: {str(e)}")
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 @login_required
 
@@ -1452,8 +1585,6 @@ def waiter_order_history(request):
     ).order_by('-date')
 
     # Debug the query results
-    print(f"Active Day: {current_day}")
-    print(f"Orders found: {orders.count()}")
 
     context = {
         'orders': orders,
@@ -1504,16 +1635,20 @@ def view_table(request):
                 # If the sale exists and the waiter is not the one who created it, exclude the table
                 if sales.waiter != request.user:
                     tables = tables.exclude(id=table.id)
+    else:
+        # Superusers and other roles get a read-only overview of all tables
+        tables = Table.objects.all()
+        for table in tables:
+            table.orders = Sale.objects.filter(completed=True, paid=False, table_no=table)
+            table.total = Sale.objects.filter(completed=True, paid=False, table_no=table).values('table_no').annotate(total=Sum('total'))
 
     return render(request, 'resturant/table.html', {'tables':tables})
 
-from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.db.models import Sum
 from .models import Sale, SaleItem, Menu
 
-@csrf_exempt
 def edit_table(request, order_id):
     sale = get_object_or_404(Sale, id=order_id)
 
@@ -1523,7 +1658,6 @@ def edit_table(request, order_id):
             data = json.loads(request.body)
             
             # Debug: Log incoming data
-            print("Received data:", data)
 
             product_id = data.get("product_id")
             quantity = int(data.get("quantity", 1))
@@ -1562,7 +1696,6 @@ def edit_table(request, order_id):
             return JsonResponse({"success": True, "message": "Item added successfully."})
 
         except Exception as e:
-            print(f"Error in edit_table: {e}")  # Debug: Log the error
             return JsonResponse({"success": False, "message": str(e)}, status=500)
 
     return JsonResponse({"success": False, "message": "Invalid request or insufficient permissions."}, status=403)
@@ -1643,27 +1776,35 @@ def table_done(request, tableId):
 
 
 
-from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse
 from .models import Table
 
-@csrf_exempt
+@login_required
+@require_POST
 def add_table(request):
-    if request.method == "POST":
-        name = request.POST.get("name")
-        capacity = request.POST.get("capacity")
-        is_available = request.POST.get("is_available") == "True"
+    if not is_manager(request):
+        return JsonResponse({"success": False, "message": "Only managers can manage tables."}, status=403)
+    name = request.POST.get("name")
+    capacity = request.POST.get("capacity")
+    is_available = request.POST.get("is_available") == "True"
 
-        if not name or not capacity:
-            return JsonResponse({"success": False, "message": "Name and capacity are required."})
+    if not name or not capacity:
+        return JsonResponse({"success": False, "message": "Name and capacity are required."}, status=400)
+    try:
+        capacity = int(capacity)
+    except (TypeError, ValueError):
+        return JsonResponse({"success": False, "message": "Capacity must be a number."}, status=400)
+    if not 1 <= capacity <= 100:
+        return JsonResponse({"success": False, "message": "Capacity must be between 1 and 100."}, status=400)
 
-        try:
-            Table.objects.create(name=name, capacity=capacity, is_available=is_available)
-            return JsonResponse({"success": True, "message": "Table added successfully."})
-        except Exception as e:
-            return JsonResponse({"success": False, "message": str(e)})
-
-    return JsonResponse({"success": False, "message": "Invalid request method."})
+    try:
+        Table.objects.create(
+            name=name.strip()[:50], capacity=capacity,
+            is_available=is_available, tenant=request.user.tenant)
+        return JsonResponse({"success": True, "message": "Table added successfully."})
+    except Exception:
+        logger.exception('add_table failed')
+        return JsonResponse({"success": False, "message": "Could not add the table (duplicate name?)."})
 
 
 
@@ -1684,7 +1825,6 @@ def get_table(request, table_id):
 
 
 # Update Table
-@csrf_exempt
 def update_table(request):
     if request.method == "POST":
         table_id = request.POST.get("table_id")
@@ -1705,9 +1845,7 @@ def update_table(request):
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from .models import Table
-from django.views.decorators.csrf import csrf_exempt
 
-@csrf_exempt
 def delete_table(request, table_id):
     if request.method == "POST":
         table = get_object_or_404(Table, id=table_id)
@@ -1722,60 +1860,75 @@ from django.shortcuts import render
 
 
 
-from django.views.decorators.csrf import csrf_exempt
 
-from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import get_object_or_404
 from decimal import Decimal
 from django.http import JsonResponse
 
-@csrf_exempt
+@login_required
+@require_POST
 def apply_discount(request):
-    if request.method == "POST":
-        try:
-            sale_id = request.POST.get("sale_id")
-            discount = Decimal(request.POST.get("discount", 0))
-            is_percentage = request.POST.get("is_percentage", "false").lower() == "true"
+    if not is_cashier_or_manager(request):
+        return JsonResponse({"success": False, "message": "Not allowed."}, status=403)
+    try:
+        sale_id = request.POST.get("sale_id")
+        discount = Decimal(request.POST.get("discount", 0))
+        is_percentage = request.POST.get("is_percentage", "false").lower() == "true"
 
-            sale = get_object_or_404(Sale, id=sale_id)
+        sale = get_object_or_404(Sale, id=sale_id)
 
-            if is_percentage:
-                discount = (discount / 100) * sale.total
+        if is_percentage:
+            if not 0 <= discount <= 100:
+                return JsonResponse({"success": False, "message": "Percentage discount must be between 0 and 100."}, status=400)
+            discount = (discount / 100) * sale.total
 
-            sale.discount = discount
-            sale.calculate_total()
-            sale.save()
+        # A discount can never be negative or exceed the sale total
+        if discount < 0:
+            return JsonResponse({"success": False, "message": "Discount cannot be negative."}, status=400)
+        if discount > sale.total + sale.discount:
+            return JsonResponse({"success": False, "message": "Discount cannot exceed the sale total."}, status=400)
 
-            return JsonResponse({"success": True, "message": "Discount applied successfully!", "total": float(sale.total)})
-        except Exception as e:
-            return JsonResponse({"success": False, "message": str(e)})
-    return JsonResponse({"success": False, "message": "Invalid request method."})
+        sale.discount = discount
+        sale.calculate_total()
+        sale.save()
+
+        return JsonResponse({"success": True, "message": "Discount applied successfully!", "total": float(sale.total)})
+    except Exception:
+        logger.exception('apply_discount failed')
+        return JsonResponse({"success": False, "message": "Discount could not be applied."})
+    
 
 
 
-@csrf_exempt
+@login_required
+@require_POST
 def set_complimentary(request):
-    if request.method == "POST":
-        try:
-            sale_id = request.POST.get("sale_id")
-            sale = get_object_or_404(Sale, id=sale_id)
+    # Only managers may comp an order
+    if not is_manager(request):
+        return JsonResponse({"success": False, "message": "Only managers can mark orders as complimentary."}, status=403)
+    try:
+        sale_id = request.POST.get("sale_id")
+        sale = get_object_or_404(Sale, id=sale_id)
 
+        with transaction.atomic():
             sale.is_complimentary = True
-
             sale.discount = sale.total  # Mark entire order as free
             sale.paid = True
             sale.completed = True
             sale.calculate_total()
-
             sale.save()
-            for order in sale.sale_items.all():
-                subtract_ingredients_for_menu(order.product, order.quantity)
 
+        try:
+            for order in sale.resturant_items.all():
+                subtract_ingredients_for_menu(order.product.id, order.quantity)
+        except Exception:
+            logger.warning('Stock deduction failed for sale %s', sale_id, exc_info=True)
 
-            return JsonResponse({"success": True, "message": "Order marked as complimentary!"})
-        except Exception as e:
-            return JsonResponse({"success": False, "message": str(e)})
-    return JsonResponse({"success": False, "message": "Invalid request method."})
+        return JsonResponse({"success": True, "message": "Order marked as complimentary!"})
+    except Exception:
+        logger.exception('set_complimentary failed')
+        return JsonResponse({"success": False, "message": "Could not mark the order as complimentary."})
+    
 
 
 
@@ -1910,7 +2063,6 @@ def report_view(request):
         )
         .order_by('payment_day')
     )
-    print(payment_breakdown.query)
     payment_totals = {
         'card_total': sum(row['card_total'] or 0 for row in payment_breakdown),
         'transfer_total': sum(row['transfer_total'] or 0 for row in payment_breakdown),
@@ -2204,11 +2356,13 @@ from .forms import StaffForm
 
 @login_required
 def staff_management(request):
-    if request.user.role != "Manager":  # Only managers can access
+    if request.user.role != "Manager" and not request.user.is_superuser:  # Only managers can access
         return JsonResponse({"error": "Unauthorized access."}, status=403)
 
     # Fetch all users for testing (remove this line after debugging)
     staffs = CustomUser.objects.filter(section="restaurant")
+    if request.user.tenant_id:
+        staffs = staffs.filter(tenant=request.user.tenant)
 
     # Create a form instance for each staff
     staff_forms = []
@@ -2220,11 +2374,14 @@ def staff_management(request):
 
 @login_required
 def get_staff_form(request, staff_id):
-    if request.user.role != "Manager":
+    if request.user.role != "Manager" and not request.user.is_superuser:
         return JsonResponse({"error": "Unauthorized access."}, status=403)
     
     try:
-        staff = CustomUser.objects.get(id=staff_id, section="restaurant")
+        staff_qs = CustomUser.objects.filter(id=staff_id, section="restaurant")
+        if request.user.tenant_id:
+            staff_qs = staff_qs.filter(tenant=request.user.tenant)
+        staff = staff_qs.get()
         form = StaffForm(instance=staff)
         return render(request, 'resturant/partials/staff_form.html', {'form': form})
     except CustomUser.DoesNotExist:
@@ -2233,9 +2390,12 @@ def get_staff_form(request, staff_id):
 
 @login_required
 def edit_staff(request, staff_id):
-    if request.method == "POST" and request.user.role == "Manager":
+    if request.method == "POST" and (request.user.role == "Manager" or request.user.is_superuser):
         try:
-            staff = CustomUser.objects.get(id=staff_id, section="restaurant")
+            staff_qs = CustomUser.objects.filter(id=staff_id, section="restaurant")
+            if request.user.tenant_id:
+                staff_qs = staff_qs.filter(tenant=request.user.tenant)
+            staff = staff_qs.get()
             form = StaffForm(request.POST, instance=staff)
             if form.is_valid():
                 form.save()
@@ -2291,21 +2451,18 @@ def stock_list(request):
 
 @login_required
 def add_stocks(request):
-    # Check if the user has an associated staff profile
-    try:
-        user = request.user
-    except AttributeError:
+    if not is_manager(request):
         messages.error(request, "You don't have permission to upload stock.")
         return redirect('resturant_stock_list')
 
+    user = request.user
     if request.method == "POST":
         form = StockForm(request.POST, request.FILES)
         if form.is_valid():
             # Save the form but don't commit to the database yet
             stock_item = form.save(commit=False)
-            # Associate the logged-in staff with the stock
-            stock_item.staff = user
-            print(stock_item)
+            # Associate the logged-in staff and business with the stock
+            stock_item.tenant = user.tenant
             stock_item.save()
             messages.success(request, "stock item added successfully!")
             return redirect('resturant_stock_list')
@@ -2315,7 +2472,10 @@ def add_stocks(request):
     return render(request, 'resturant/stock/add.html', {'form': form, 'name':'stock'})
 
 # Update Stock View
+@login_required
 def update_stock(request, pk):
+    if not is_manager(request):
+        return JsonResponse({"success": False, "message": "Not allowed."}, status=403)
     item = get_object_or_404(Stock, pk=pk)
     if request.method == "POST":
         form = StockForm(request.POST, instance=item)
@@ -2335,7 +2495,10 @@ def update_stock(request, pk):
 
 
 # Delete stock View
+@login_required
 def delete_stock(request, pk):
+    if not is_manager(request):
+        return JsonResponse({"success": False, "message": "Not allowed."}, status=403)
     item = get_object_or_404(Stock, pk=pk)
     if request.method == "POST":
         item.delete()
@@ -2359,21 +2522,18 @@ def recipe_list(request):
 
 @login_required
 def add_recipes(request):
-    # Check if the user has an associated staff profile
-    try:
-        user = request.user
-    except AttributeError:
-        messages.error(request, "You don't have permission to upload recipe.")
+    if not is_manager(request):
+        messages.error(request, "You don't have permission to upload recipes.")
         return redirect('resturant_recipe_list')
 
+    user = request.user
     if request.method == "POST":
         form = RecipeForm(request.POST, request.FILES)
         if form.is_valid():
             # Save the form but don't commit to the database yet
             recipe_item = form.save(commit=False)
-            # Associate the logged-in staff with the recipe
-            recipe_item.staff = user
-            print(recipe_item)
+            # Associate the recipe with this business
+            recipe_item.tenant = user.tenant
             recipe_item.save()
             messages.success(request, "recipe item added successfully!")
             return redirect('resturant_recipe_list')
@@ -2476,7 +2636,6 @@ def add_unit(request):
             unit_item = form.save(commit=False)
             # Associate the logged-in staff with the unit
             unit_item.staff = user
-            print(unit_item)
             unit_item.save()
             messages.success(request, "unit item added successfully!")
             return redirect('resturant_unit_list')

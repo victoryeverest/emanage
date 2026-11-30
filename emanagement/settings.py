@@ -10,22 +10,77 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def env(name, default=None):
+    """Read a setting from the environment with a safe default."""
+    return os.environ.get(name, default)
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
+# ---------------------------------------------------------------------------
+# Deployment mode
+# ---------------------------------------------------------------------------
+# 'multi'  - multi-tenant SaaS mode: several independent businesses share one
+#            installation; new businesses self-register through the sign-up
+#            page and every query is scoped to the signed-in business.
+# 'single' - single business on one machine (local edition): public sign-up is
+#            disabled and accounts are created by the manager inside the app.
+#
+# Resolution order:
+#   1. EMANAGE_MODE environment variable (used by the run scripts)
+#   2. the .emanage-mode marker file shipped inside each package
+#   3. default: multi
+# The marker matters for manual setups: without it a single-business install
+# would silently fall back to multi mode, create an empty db.sqlite3 and the
+# shipped demo accounts would not exist.
+
+
+def _detect_mode():
+    mode = env('EMANAGE_MODE')
+    if mode in ('single', 'multi'):
+        return mode
+    marker = BASE_DIR / '.emanage-mode'
+    if marker.exists():
+        mode = marker.read_text().strip()
+        if mode in ('single', 'multi'):
+            return mode
+    return 'multi'
+
+
+EMANAGE_MODE = _detect_mode()
+
+
+def _secret_key():
+    """Use DJANGO_SECRET_KEY if provided; otherwise generate one and keep it
+    in a local .secret_key file so no hard-coded key ships with the source."""
+    key_file = BASE_DIR / '.secret_key'
+    if key_file.exists():
+        return key_file.read_text().strip()
+    import secrets
+    key = secrets.token_urlsafe(50)
+    key_file.write_text(key)
+    try:
+        os.chmod(key_file, 0o600)
+    except OSError:
+        pass  # permissions are best-effort (e.g. Windows)
+    return key
+
+
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-r$26t@gx0xi=)i!w&9=(+p0l6ypmw&3%4+h$#c7_53n-g+35ym'
+SECRET_KEY = env('DJANGO_SECRET_KEY') or _secret_key()
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = env('DJANGO_DEBUG', '0') == '1'
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = env('DJANGO_ALLOWED_HOSTS', '*').split(',') if env('DJANGO_ALLOWED_HOSTS') else ['*']
 
 AUTH_USER_MODEL = 'users.CustomUser'
 
@@ -43,6 +98,7 @@ INSTALLED_APPS = [
     'dashboard.apps.DashboardConfig',
     'users.apps.UsersConfig',
     'Resturant.apps.ResturantConfig',
+    'tenants.apps.TenantsConfig',
     'django.contrib.humanize',
                                                                                                                                                                                                                                               
 
@@ -50,7 +106,6 @@ INSTALLED_APPS = [
     'crispy_forms',
     'crispy_bootstrap4',
     'import_export',
-    'face_recognition_models',
 ]
 
 MIDDLEWARE = [
@@ -59,6 +114,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'emanagement.middleware.RequireLoginMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     # 'emanagement.middleware.RoleBasedRedirectMiddleware',
@@ -89,19 +145,23 @@ WSGI_APPLICATION = 'emanagement.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
+# Each edition keeps its own database file, so a local install never touches
+# the SaaS dataset and vice versa.
+_DEFAULT_DB = 'db_local.sqlite3' if EMANAGE_MODE == 'single' else 'db.sqlite3'
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / '../db.sqlite3',
+        'NAME': BASE_DIR / env('DJANGO_DB_NAME', _DEFAULT_DB),
     }
-
+    # Production multi-tenant deployments should use PostgreSQL instead:
     # 'default': {
-    #     'ENGINE': 'django.db.backends.mysql',
-    #     'NAME': 'Elegante',  # Replace with your database name
-    #     'USER': 'admin',               # Initial Super User
-    #     'PASSWORD': 'trjc0aEP',        # Initial Password
-    #     'HOST': 'mysql-188312-0.cloudclusters.net',  # Host
-    #     'PORT': '10194',               # Port
+    #     'ENGINE': 'django.db.backends.postgresql',
+    #     'NAME': 'emanage',
+    #     'USER': 'emanage',
+    #     'PASSWORD': '<set via environment variable>',
+    #     'HOST': 'localhost',
+    #     'PORT': '5432',
     # }
 }
 
@@ -150,6 +210,9 @@ STATICFILES_DIRS = [
 # Media files (optional)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media/'
+# Staff photo uploads land here; create it on startup so a fresh install
+# (or an archive that dropped empty directories) never breaks uploads.
+BASE_DIR.joinpath('media', 'profile_pics').mkdir(parents=True, exist_ok=True)
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
@@ -160,3 +223,23 @@ LOGOUT_REDIRECT_URL = '/users/login/'
 LOGOUT_URL =  '/users/logout/'
 
 CRISPY_TEMPLATE_PACK = 'bootstrap4'
+
+# ---------------------------------------------------------------------------
+# Security hardening
+# ---------------------------------------------------------------------------
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+# POS terminals are shared devices: sessions do not outlive the browser
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_AGE = 60 * 60 * 12  # 12-hour workday maximum
+X_FRAME_OPTIONS = 'DENY'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+# Enable these behind HTTPS in production (set DJANGO_SECURE_SSL=1):
+SECURE_SSL_REDIRECT = env('DJANGO_SECURE_SSL', '0') == '1'
+SECURE_HSTS_SECONDS = int(env('DJANGO_SECURE_HSTS_SECONDS', '0') or '0')
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+
+# Honour the X-Forwarded-Proto header when served behind a reverse proxy
+if env('DJANGO_PROXY', '0') == '1':
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')

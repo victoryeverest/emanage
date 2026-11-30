@@ -247,7 +247,7 @@
 							<td>
 								<div class="userimgname">
 									<a href="javascript:void(0);" class="userslist-img bg-img">
-										<img src="{{c_user.avatar.url}}" alt="product">
+										<img src="{% if c_user.avatar %}{{c_user.avatar.url}}{% else %}{% static 'assets/img/profiles/avator1.jpg' %}{% endif %}" alt="product">
 									</a>
 									<div>
 										<a href="javascript:void(0);">{{c_user.username | title}}</a>

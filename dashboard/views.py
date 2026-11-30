@@ -7,6 +7,8 @@ from django.contrib.auth.decorators import login_required
 @login_required
 def index(request):
     user = request.user
+    if user.is_superuser:
+        return redirect('resturant_dashboard')
     if user.role == 'Cashier':
         if user.section == 'arcade':
             return redirect('arcade_cashier')
